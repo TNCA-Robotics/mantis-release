@@ -1,0 +1,26 @@
+# Release binaries & checksums (upload to GitHub Releases instead of committing to git)
+*.deb
+*.deb.tmp
+*.tar.gz
+*.tar.xz
+*.zip
+*.sha256
+/dist/
+/releases/
+
+# Logs & temporary files
+*.log
+*.tmp
+*.temp
+*.bak
+*.orig
+
+# Editors & OS files
+.vscode/
+.idea/
+.cache/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
