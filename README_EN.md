@@ -192,7 +192,7 @@ sudo apt purge tnca-mantis
 ## Troubleshooting
 
 - **The arm is connected to the host but reports a fault and cannot be controlled.**
-  - Check that the **12V power cable** is connected. Without 12V servo power, the driver board triggers a startup protection fault. Connect 12V power and power-cycle the driver board to recover automatically.
+  - Check that the **12V power cable** is connected. Without 12V servo power, the driver board triggers a startup protection fault. Connecting 12V alone does not automatically reboot the driver board—after connecting 12V power, restart the driver board (press its reset button, or disconnect both USB and 12V before reconnecting) to recover automatically.
 - **Upgrade or uninstall is blocked because the arm is busy.**
   - To avoid interrupting active motion, the package script verifies that the arm is idle first. Wait for the current motion to finish, or run `sudo systemctl stop tnca-mantis.target` before running `apt`.
 - **Multiple USB serial devices or cameras are connected and the arm or camera does not connect automatically.**
