@@ -19,7 +19,7 @@ Check the included Packing List and verify all six numbered items below:
 2. **Lite3 Pro Wedge Block**: Angled adapter block that sits between the arm base and the Lite3 chassis.
 3. **Arm Control Cable (USB-C to USB-C)**: Links the arm driver board USB-C port to the internal smart-bay USB-C port.
 4. **Arm Power Cable (XT30 to DC 12V)**: Connects the Lite3 12V power output to the arm power input jack.
-5. **Fastener Kit**: Includes M3×16 base mounting screws, black washers, and spare hardware.
+5. **Fastener Kit**: Includes M3×16 base mounting screws, spring washers, black flat washers, and spare hardware.
 6. **Document Pouch**: Packing list, certificate of quality, and quick-start & safety card.
 
 ![Lite3 Pro Packing List Overview](../assets/assembly/kit-overview-pro.jpg)
@@ -31,11 +31,11 @@ Throughout this guide, "front" refers to the forward-facing end of Lite3. Work o
 ## 1. Remove the Front D435 Camera and Bracket
 
 1. Confirm that Lite3 is powered off with no external power connected, and set it on a flat, stable workbench.
-2. Support the front D435 bracket, remove the 2 vertical mounting screws securing the bracket to the chassis first, and lift off the bracket assembly.
-3. Unplug the D435 camera cable, then remove the 2 horizontal screws on the back of the bracket to detach the D435 camera.
-4. Store the original bracket, screws, and small hardware for future reuse.
+2. Turn the 2 locking screws on the front D435 camera cable connector counter-clockwise to loosen them, and unplug the cable from the camera.
+3. Support the front D435 bracket, remove the 2 vertical mounting screws securing the bracket to the chassis first, and lift off the bracket assembly.
+4. Remove the 2 horizontal screws on the back of the bracket to detach the D435 camera, and store the original bracket, screws, and small hardware for future reuse.
 
-![Remove Front D435 Camera Bracket and Camera](../assets/assembly/d435-front-before-removal-en.jpg) ![Removed D435 Camera, Screws, and Original Bracket](../assets/assembly/d435-removed-with-bracket.jpg)
+![Loosen Locking Screws Counter-Clockwise and Unplug Front D435 Camera Cable](../assets/assembly/d435-cable-unplug-en.jpg) ![Remove Front D435 Camera Bracket and Camera](../assets/assembly/d435-front-before-removal-en.jpg) ![Removed D435 Camera, Screws, and Original Bracket](../assets/assembly/d435-removed-with-bracket.jpg)
 
 ---
 
@@ -64,7 +64,7 @@ Relocate the D435 camera onto the arm base on the workbench before mounting the 
 
 ## 4. Connect the Control Cable Inside the Smart Bay
 
-1. Locate the target USB-C port on the internal carrier board (the upper USB-C port marked by the **red square** below).
+1. Locate the target USB-C port on the internal smart-bay mainboard (the upper USB-C port marked by the **red square** below).
 2. Plug one end of the included **USB-C to USB-C** control cable into that port.
 3. Route the cable forward toward the front of the robot along the blue arrow. **Leave the smart-bay cover off for now** and proceed directly to mounting the arm base.
 
@@ -76,24 +76,39 @@ Relocate the D435 camera onto the arm base on the workbench before mounting the 
 
 ## 5. Install the Robotic Arm Base
 
-1. Using the exploded diagram below as a guide, gather the arm base (with the D435 camera mounted), 2 × M3×16 screws, 2 × black washers, and the wedge block. Verify the wedge block orientation: **the straight edge faces forward (toward the camera), and the two counterbored mounting tabs face backward with the counterbores facing up**.
-2. Seat the 2 black washers into the wedge block counterbores. Thread the 2 M3×16 screws down through the front holes of the arm base, the black washers, and the wedge block until the screw tips peek slightly past the bottom of the wedge block.
-3. Hold the stack together and lower the protruding screw tips into the two red-circled front mounting holes on Lite3 (the original D435 bracket holes) along the blue arrows. Check that the rear of the arm base sits flush against the smart bay and that the control cable is not trapped underneath.
-4. Start both screws lightly, confirm that the base is straight and centered, then tighten them alternately and evenly. Give the base a gentle tug to make sure it sits solid with no wobble or gap.
+### 5.1 Pre-Assemble the Arm Base and Wedge Block
+
+1. Using the exploded diagram below as a guide, gather the arm base (with the D435 camera mounted), 2 × M3×16 screws, 2 × spring washers, 4 × black flat washers, and the wedge block. Verify the wedge block orientation: **the straight edge faces forward (toward the camera), and the two counterbored mounting tabs face backward with the counterbores facing up**.
+2. Seat 2 black flat washers into the wedge block counterbores. Slip a **spring washer first, then a black flat washer** onto each M3×16 screw, and thread both screws down through the front holes of the arm base, the lower black flat washers, and the wedge block until the screw tips peek slightly past the bottom of the wedge block.
 
 ![Arm Base Exploded Assembly Diagram (Lite3 Pro)](../assets/assembly/base-exploded-pro-en.jpg)
 
-![Align Protruding Screws with Front Mounting Holes](../assets/assembly/base-stack-step2.jpg) ![Arm Base Mounted on Lite3](../assets/assembly/base-mounted-on-lite3.jpg)
+### 5.2 Align and Fasten the Arm Base
+
+1. Hold the stack together and lower the protruding screw tips into the two red-circled front mounting holes on Lite3 (the original D435 bracket holes) along the blue arrows. Check that the rear of the arm base sits flush against the smart bay and that the control cable is not trapped underneath.
+2. Start both M3×16 screws lightly by turning them clockwise, confirm that the base is straight and centered, then tighten them alternately and evenly. Give the base a gentle tug to make sure it sits solid with no wobble or gap.
+
+![Align Protruding Screws with Front Mounting Holes](../assets/assembly/base-stack-step2.jpg) ![Tighten Arm Base Front Screws Clockwise](../assets/assembly/base-mounted-on-lite3.jpg)
 
 ---
 
-## 6. Reinstall the Smart-Bay Cover
+## 6. Reinstall the Smart-Bay Cover and Fasten the Rear Base
+
+### 6.1 Route the Control Cable and Close the Smart-Bay Cover
 
 1. Route the connected control cable neatly around the front metal standoff—never over the top of the standoff—and guide it toward the rear of the arm base.
-2. Lower the smart-bay cover back into place while feeding the control cable through the front cutout. Check that the cover sits flush against both the chassis and the rear of the arm base with no pinched cables or lifted edges.
-3. Reinstall and evenly tighten all 4 smart-bay cover screws.
 
-![Route Control Cable Around Front Standoff Before Closing Cover](../assets/assembly/pro-smart-bay-pre-close-routing-en.jpg) ![Smart-Bay Cover Closed with Control Cable Exiting Front Cutout](../assets/assembly/pro-smart-bay-closed-cable-en.jpg)
+   ![Route Control Cable Around Front Standoff Before Closing Cover](../assets/assembly/pro-smart-bay-pre-close-routing-en.jpg)
+
+2. Lower the smart-bay cover back into place while feeding the control cable through the front cutout, checking that the cover sits flush against both the chassis and the rear of the arm base with no pinched cables or lifted edges.
+3. Reinstall the 4 smart-bay cover screws removed in Section 3 across all three sides and tighten them evenly with a 2 mm hex key.
+
+### 6.2 Fasten the Rear Arm Base Screws
+
+1. Insert the 2 rear mounting screws into the left and right rear mounting holes of the arm base (circled in red below), align them with the front mounting holes on the smart bay, and tighten them alternately and evenly.
+2. Give the arm base a gentle tug to confirm that both the front and rear are secure with no wobble or gap.
+
+![Smart-Bay Cover Closed, Control Cable Routed, and Rear Base Screws Fastened](../assets/assembly/pro-smart-bay-closed-cable-en.jpg)
 
 ---
 
@@ -130,7 +145,9 @@ The wrist-mounted Orbbec depth camera and its camera-side cable are factory-inst
 
 ### 7.4 Reconnect the Front D435 Camera Cable
 
-Plug the front D435 camera cable (unplugged in Section 1) back into the left-side port of the D435 camera and make sure the plug seats firmly.
+Plug the front D435 camera cable (unplugged in Section 1) back into the left-side port of the D435 camera and turn both locking screws clockwise to tighten and secure the connector firmly.
+
+![Reconnect and Lock Front D435 Camera Cable](../assets/assembly/d435-cable-reconnected-en.jpg)
 
 ---
 
@@ -139,9 +156,9 @@ Plug the front D435 camera cable (unplugged in Section 1) back into the left-sid
 Check each item before turning on power:
 
 - [ ] The front D435 camera is mounted securely on the arm base and its cable is plugged back in.
-- [ ] The arm base, black washers, and wedge block are stacked in order, and both M3×16 screws are tight with no play.
+- [ ] The M3×16 screws, spring washers, black flat washers, arm base, and wedge block are stacked in order, and both front M3×16 screws and the 2 rear base screws are tight with no play.
 - [ ] The smart-bay cover is fastened flat, and the USB-C control cable exits cleanly through the front cutout without pinching.
-- [ ] The control cable is firmly plugged into the upper USB-C port (red square) on the arm driver board.
+- [ ] The control cable is firmly plugged into the upper USB-C port on the arm driver board.
 - [ ] The wrist-mounted Orbbec Astra Stereo S U3 camera is secure, its USB cable is plugged into the smart-bay USB 3.0 port, and the cable clears all arm motion.
 - [ ] The XT30-to-DC power cable is firmly seated in both the center 12V port on the smart bay and the arm driver board power jack.
 

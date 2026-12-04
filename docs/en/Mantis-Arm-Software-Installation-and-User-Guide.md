@@ -33,8 +33,8 @@ Once installed and enabled at boot, everyday operation requires only waiting for
 Before powering on, verify the following:
 
 1. The arm base, links, gripper, and wrist-mounted Orbbec depth camera are firmly secured with no loose hardware.
-2. The arm control cable is seated in the upper USB-C port on the driver board and connected to the Lite3 smart bay (or external compute host on Lite3 Explore).
-3. The wrist camera USB cable is plugged into a **USB 3.0** port on Lite3 (or the external compute host), and the lenses are clean and unobstructed.
+2. The arm control cable is seated in the upper USB-C port on the driver board and connected to the Lite3 smart bay (or external host computer on Lite3 Explore).
+3. The wrist camera USB cable is plugged into a **USB 3.0** port on Lite3 (or the external host computer), and the lenses are clean and unobstructed.
 4. The 12V power cable is firmly connected between the robot's 12V power output and the arm power jack.
 5. The client PC has Wi-Fi or LAN connectivity and a modern browser (Chrome or Edge recommended).
 
@@ -95,7 +95,7 @@ On a computer with internet access, download both files from [TNCA-Robotics/mant
 
    > If `scp` or `ssh` times out or fails to reach the host, disconnect all networks other than the Lite3 Wi-Fi and retry (or see [Appendix A](#appendix-a-lite3-network-architecture-and-multi-network-conflicts)). If PowerShell reports that `ssh` is not found, enable **OpenSSH Client** in Windows Optional Features.
 
-#### Option B: Lite3 Explore External Compute Host / Jetson Host
+#### Option B: Lite3 Explore External Host Computer / Jetson Host
 
 Place the Ubuntu 20.04 ARM64 host and client PC on the same local network. Copy the installer onto the host via USB drive or `scp`, then open a local terminal or connect over `ssh <username>@<host-ip>` (run `hostname -I` on the host to find its LAN IP).
 
@@ -155,7 +155,7 @@ After the one-time setup in Section 3, everyday operation takes place entirely i
 
 ### 4.1 Power-On and Pose Check
 
-1. Power on Lite3 (or power on the arm and external compute host).
+1. Power on Lite3 (or power on the arm and external host computer).
 2. Immediately after power-on, the arm moves to its **power-on pose** (shown below) while the driver board boots and host services initialize. Keep hands and obstacles clear.
 
    ![Arm Power-On Startup Pose](../assets/software/arm-power-on-pose.jpg)
@@ -343,7 +343,7 @@ When Windows is connected simultaneously to the Lite3 Wi-Fi and another internet
 
 If disconnecting other networks immediately restores access, a routing conflict is confirmed. When external connectivity must stay active, use one of the two workarounds below.
 
-### A.3 Option 1: Add a Temporary Route on Windows (Recommended — Full Web UI & Video)
+### A.3 Option 1: Add a Temporary Route on Windows (Recommended: Full Web UI & Video)
 
 This explicitly sends `192.168.1.103` traffic through the Lite3 Wi-Fi adapter and `192.168.2.1`, keeping SSH, web control, and WebRTC live video working simultaneously (requires Administrator privileges):
 
@@ -388,4 +388,4 @@ ssh ysc@192.168.2.1
 ssh ysc@192.168.1.103
 ```
 
-> Note: Live video streams use WebRTC over UDP, which SSH TCP port forwarding cannot carry. To view video and operate the web UI while staying connected to another network, use **Option 1 (Temporary Route)**.
+> **Note**: Live video streams use WebRTC over UDP, which SSH TCP port forwarding cannot carry. To view video and operate the web UI while staying connected to another network, use **Option 1 (Temporary Route)**.
