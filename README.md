@@ -112,41 +112,7 @@ sudo mantis-commission check-hardware
 
 如果 `check-hardware` 中固件版本显示为 `1.1.0`、硬件反馈和相机信息均正常，说明软件与硬件连接都已就绪。
 
----
-
-## 修改硬件配置（仅非标配置需要）
-
-若实际硬件不是默认标配（例如使用了 `140 mm` 第三连杆、换用了旧款夹爪 `legacy_gripper`，或者主机上接了多个 USB 串口/相机需要手动指定），可使用自带的 `mantis-commission` 工具进行调整。
-
-### 1. 查看当前识别到的串口和相机
-
-```bash
-sudo mantis-commission discover
-```
-
-### 2. 重新配置并重启生效
-
-`--link3`、`--gripper`、`--camera` 为必填参数，加上 `--apply` 会自动保存配置并重启服务：
-
-```bash
-sudo mantis-commission configure \
-  --link3 200 \
-  --gripper gripper_a \
-  --camera orbbec_astra_stereo_s_u3 \
-  --apply
-```
-
-常用参数说明：
-- `--link3`：第三连杆长度，填 `200` 或 `140`（单位 mm）。
-- `--gripper`：末端夹爪型号，填 `gripper_a` 或 `legacy_gripper`。
-- `--camera`：腕部相机型号，默认为 `orbbec_astra_stereo_s_u3`。
-- `--link3-insertion-mm`：单机碳管两端插入量总和（单位 mm，默认 `0.0`，无单独标定值无需填写）。
-- `--serial <路径>`：主机接有多个串口时，指定机械臂串口路径（如 `/dev/serial/by-id/...`）；传 `""` 可恢复自动识别。
-- `--camera-serial <序列号>`：主机接有多台相机时，指定相机序列号；传 `""` 可恢复自动识别。
-- `--startup-ready-pose`：上电初始化后是否自动回到待机姿态，填 `enabled`（默认）或 `disabled`。
-- `--encoder`：视频编码方式，填 `jetson` 或 `x264`（默认已自动识别，一般不用改）。
-
-> 所有配置文件都保存在 `/etc/tnca-mantis/` 目录中（如修改网页端口、网络绑定地址或调试选项可编辑其中的 `services.yaml`、`vision.yaml`）。手动改完文件后，执行 `sudo systemctl restart tnca-mantis.target` 生效。
+> **说明**：标准出厂整机无需额外配置，完成上方检查即可使用。仅在确认设备采用 `140 mm` 第三连杆、`legacy_gripper` 夹爪、D405 相机，或主机接入多台同型串口/相机导致识别冲突时，才需按 [软件安装与使用说明 · 附录 B](docs/zh/Mantis机械臂软件安装与使用说明.md#附录-b硬件配置与多同型设备绑定) 手动修改配置；如不确定，请直接跳过，切勿自行修改，确有疑问时先联系技术支持确认。
 
 ---
 
@@ -191,12 +157,14 @@ sudo apt purge tnca-mantis
 
 ## 常见问题
 
-- **机械臂接上电脑但提示故障，无法控制？**
-  - 请先检查机械臂的 **12V 电源线** 是否已接通。未通 12V 舵机电源时，驱动板会触发保护报错；仅补接 12V 电源不会使驱动板自动重启，接通 12V 后需重启驱动板（按驱动板复位键，或断开 USB 与 12V 后重新上电）即可自动恢复。
+- **机械臂接上电脑但提示故障（如 `HARDWARE_FAULT` / `firmware startup fault`），无法控制？**
+  - 先确认 **12V 电源线**已插紧、驱动板顶部供电拨动开关已向右拨至 **`ON`**，再**将机器狗整机关机断电后重新开机**即可恢复。
+  - 若外部算力主机为独立供电，请先拔下控制线让驱动板彻底断电，开启机器狗 12V 供电后再插回控制线。
+  - 原因：驱动板上电启动时必须已有 12V 供电；若先接 USB 通电、后补 12V，自检检测不到舵机就会锁存故障，必须重新上电清除。
 - **升级或卸载时提示机械臂正在运行而被阻止？**
   - 为防止运动过程中突然断控，安装脚本会先检查机械臂是否空闲。请等待当前动作结束，或先运行 `sudo systemctl stop tnca-mantis.target` 后再执行 `apt` 命令。
-- **主机接了多个 USB 串口或相机，没有自动连上？**
-  - 运行 `sudo mantis-commission discover` 查看对应设备路径和序列号，再通过 `mantis-commission configure ... --serial <串口路径> --camera-serial <相机序列号> --apply` 指定绑定即可。
+- **主机额外接入多台同型 USB 串口或相机，导致自动识别冲突？**
+  - Lite3 自带的前部 D435 与腕部奥比中光属于不同型号，不会冲突，无需手动绑定；确有多台同芯片串口或同型号奥比中光相机冲突时，请先核对设备再按 [软件安装与使用说明 · 附录 B](docs/zh/Mantis机械臂软件安装与使用说明.md#附录-b硬件配置与多同型设备绑定) 指定绑定。
 - **网页能打开，但相机画面一直加载不出来？**
   - 如果主机同时连着多张网卡（例如热点 + 网线 + 虚拟网卡），可以在 `/etc/tnca-mantis/services.yaml` 中将 `video_bind_address` 改成访问网页所用的那张网卡 IP，然后执行 `sudo systemctl restart tnca-mantis.target`。
 - **升级 `.deb` 后需要重刷机械臂固件吗？**

@@ -35,7 +35,7 @@ Lite3-XH Mantis 机械臂上位机软件包（`tnca-mantis`）集成了机械臂
 1. 机械臂底座、连杆、夹爪及预装的奥比中光深度相机均固定牢固，无松动。
 2. 机械臂控制线已插紧驱动板上方 USB-C 接口与机器狗智能仓（或探索版外部算力主机）接口。
 3. 腕部相机 USB 数据线已接入机器狗（或外部算力主机）USB 3.0 接口，镜头清洁无遮挡。
-4. 机械臂电源线已牢固连接机器狗 12V 供电口与机械臂电源接口。
+4. 机械臂电源线已牢固连接机器狗 12V 供电口与机械臂电源接口，且机械臂驱动板供电拨动开关已向右拨至 **`ON`** 位置。
 5. 操作电脑具备 Wi-Fi / 局域网连接能力，并装有现代浏览器（推荐 Chrome / Edge）。
 
 ---
@@ -122,7 +122,7 @@ Lite3-XH Mantis 机械臂上位机软件包（`tnca-mantis`）集成了机械臂
 
    > **安全提示**：默认配置下，服务启动且 12V 电源已接通时，机械臂会自动缓慢展开至待机准备姿态，执行前请确保周围无人员及障碍物。
 
-### 3.4 步骤四：安装验收与可选非标配置
+### 3.4 步骤四：安装验收
 
 在控制主机终端执行以下只读检查命令（不触发机械臂额外运动）：
 
@@ -134,18 +134,9 @@ sudo mantis-commission status
 sudo mantis-commission check-hardware
 ```
 
-确认输出中固件版本为 `1.1.0`、硬件反馈与深度相机状态均正常，即完成首次安装。
+确认输出中固件版本为 `1.1.0`、硬件反馈与深度相机状态均正常，即完成首次安装，可直接进入[第 4 章](#4-日常开机与网页控制)使用网页控制。
 
-> **非标硬件配置（可选，出厂标配请直接跳过）**：若实际使用 `140 mm` 第三连杆、`legacy_gripper` 夹爪，或主机接入了多个串口/相机需要指定绑定，可先运行 `sudo mantis-commission discover` 查看设备路径与序列号，再执行以下命令保存并重启生效：
-> ```bash
-> sudo mantis-commission configure \
->   --link3 <200|140> \
->   --gripper <gripper_a|legacy_gripper> \
->   --camera orbbec_astra_stereo_s_u3 \
->   [--serial <串口路径>] \
->   [--camera-serial <相机序列号>] \
->   --apply
-> ```
+> **说明**：标准出厂整机无需额外配置，完成上方验收即可使用。仅在确认设备采用 `140 mm` 第三连杆、`legacy_gripper` 夹爪、D405 相机，或主机接入多台同型串口/相机导致识别冲突时，才需按[附录 B](#附录-b硬件配置与多同型设备绑定)手动修改配置；如不确定，请直接跳过，切勿自行修改，确有疑问时先联系技术支持确认。
 
 ---
 
@@ -256,7 +247,7 @@ journalctl -u mantis-hardwared -u mantis-control-core -u mantis-control-gateway 
 | SSH / `scp` 无法连接 `192.168.1.103` | 确认电脑已连上机器狗 Wi-Fi，暂时断开网线、热点与 VPN 后重试；如需保留其他网络连接，请参阅[附录 A](#附录-alite3-网络架构与多网络冲突处理) |
 | 浏览器打不开 `http://<主机IP>:8080` | 1. 确认电脑与主机在同一局域网/机器狗 Wi-Fi，并排除多网络路由冲突（见附录 A）；<br>2. 在主机执行 `sudo mantis-commission status` 确认 `mantis-web` 为 `active`；<br>3. 在主机执行 `curl -s http://127.0.0.1:8080/api/v1/system/state` 检查本地服务是否正常响应 |
 | 页面已打开，但一直`连接中...`或`视频连接失败` | 1. 点击视频区提示条重试重连，检查相机 USB 线是否插牢（运行 `sudo mantis-commission check-hardware` 核验）；<br>2. 若主机连有多张网卡/虚拟网卡，在 `/etc/tnca-mantis/services.yaml` 中将 `video_bind_address` 设为访问网页所用的局域网 IP 后重启 `tnca-mantis.target` |
-| 机械臂已插 USB 但报故障（常见 `HARDWARE_FAULT` / `startup=3`） | 检查机械臂 **12V 电源线**是否已接通。未供 12V 舵机电时驱动板会锁存保护故障；仅补接 12V 电源不会触发驱动板自动重启，接通 12V 后需重启驱动板（按驱动板复位键，或断开 USB 与 12V 后重新上电）即可恢复 |
+| 机械臂已插 USB 但报故障（常见 `HARDWARE_FAULT` / `firmware startup fault` / `startup=3`） | 1. 确认 **12V 电源线**已插紧，且驱动板顶部供电拨动开关已向右拨至 **`ON`**；<br>2. 确认后，**将机器狗整机关机断电再重新开机**即可恢复；<br>3. 若外部算力主机为独立供电，请先拔下控制线让驱动板彻底断电，开启机器狗 12V 供电后再插回控制线。<br>原因：驱动板上电启动时必须已有 12V 供电；若先接 USB 通电、后补 12V，自检检测不到舵机就会锁存故障，必须重新上电清除 |
 | 控制按钮灰显无响应或提示 `BUSY` | 检查`运动速度`是否大于 `0%`，关闭多余的浏览器控制页面，运行 `sudo mantis-commission check-hardware` 查看实时状态与故障 |
 | 点选目标提示 `INVALID_DEPTH` / `OUTSIDE_WORKSPACE` / `STALE_FRAME` | 1. **`STALE_FRAME`**（帧过期）：关闭弹窗重新点选即可；<br>2. **`INVALID_DEPTH`**（无有效深度）：确认目标与相机镜头距离不小于 `25 cm`（建议 `25 cm`～`60 cm`），过近时先用自由控制抬高（`Z+`）或后退（`X−`）机械臂；同时避开边缘、阴影及透明/强反光/纯黑表面；<br>3. **`OUTSIDE_WORKSPACE`**（超出范围）：将目标移至机械臂前方可达工作区内再重新点选 |
 | 夹取位置持续固定偏移 | 检查腕部相机支架、夹爪与底座是否松动移位；拆装过相机或夹爪后需重新核验手眼标定 |
@@ -286,23 +277,6 @@ journalctl -u mantis-hardwared -u mantis-control-core -u mantis-control-gateway 
    ```
 
 将 `mantis-diagnostics.txt` 连同设备序列号（S/N）、载体机型、故障复现步骤及现场照片/截图一并发送给技术支持（发送前注意隐去个人密码等敏感信息）。
-
----
-
-## 6. 开源仓库与扩展接口概览
-
-除开箱即用的网页控制界面外，Lite3-XH Mantis 从应用层到底层固件共开放了四个层级的接口，底层三件套均以 `AGPL-3.0-or-later` 协议开源，可按集成需求选用：
-
-| 接口层级 | 对应入口 / 开源仓库 | 主要提供内容 | 典型使用场景 |
-| --- | --- | --- | --- |
-| **HTTP / WebSocket API** | 本机 `http://<主机IP>:8080/api/v1` | 状态查询（`/system/state`）、位姿/轨迹/抓取/夹爪任务提交与取消（`/tasks/*`）、像素三维定位（`/vision/locate-pixel`）、全局停止（`/stop`）及 `/ws` 实时状态流与点动控制 | Python / 移动端 / 第三方调度系统快速集成，无需部署 ROS |
-| **ROS 2 控制栈** | [TNCA-Robotics/mantis-ros2](https://github.com/TNCA-Robotics/mantis-ros2)<br>本机调试：`mantis-humble` | URDF/Xacro 机械臂模型、`ros2_control` 硬件接口、解析逆解（IK）插件、MoveIt 2 与 MoveIt Servo 配置；整机默认运行在 `ROS_DOMAIN_ID=42` | 接入 ROS 2 Humble / MoveIt 2、二次定制运动规划、传感器与末端模型 |
-| **C++ SDK 与串口守护** | [TNCA-Robotics/mantis-sdk](https://github.com/TNCA-Robotics/mantis-sdk) | 串口守护进程 `mantis-hardwared`（`hardware.sock` IPC）、C++ 设备客户端库 `libmantis_device`、命令行诊断工具 `mantisctl` 与解析运动学库 `libmantis_kinematics` | 不依赖 ROS 的轻量级 C++ 集成、关节级直控与底层硬件监控 |
-| **驱动板固件与串口协议** | [TNCA-Robotics/mantis-firmware](https://github.com/TNCA-Robotics/mantis-firmware) | ESP32 底层控制固件、JSON-v1 串口/HTTP 协议规范（115200 8N1）与 Linux 离线刷写包 | 驱动板固件独立升级、串口协议直连调试与底层功能定制 |
-
-- **本机随包附带资料**：安装 `.deb` 后，`/opt/tnca-mantis/share/release/` 目录内直接提供组件清单（`components.txt`）、开源源码归档（`mantis-public-source-1.1.0.tar.xz`）及设备 IPC 与产品控制 gRPC 的 `.proto` 接口定义（`interfaces/`）。
-- **免环境干扰查看 ROS 2 话题**：在终端中使用 `mantis-humble ros2 node list` 或 `mantis-humble ros2 topic list` 可直接查看内部 ROS 2 节点与话题，不修改宿主机 ROS 环境。
-- 完整的接口字段说明、调用顺序与示例代码，请参阅 [Mantis机械臂二次开发说明.md](Mantis机械臂二次开发说明.md)。
 
 ---
 
@@ -389,3 +363,61 @@ ssh ysc@192.168.1.103
 ```
 
 > 说明：实时视频通过 WebRTC UDP 传输，SSH TCP 端口转发无法转发视频流；如需在保留其他网络连接的同时观看相机画面并操作网页，请使用 **方案一（临时路由）**。
+
+---
+
+## 附录 B：硬件配置与多同型设备绑定
+
+> **注意**：`mantis-commission configure` 会直接覆盖整机硬件配置，参数错误将导致夹爪、运动学或相机异常。标准出厂整机安装 `.deb` 后默认配置即已生效，无需运行本节命令；仅在确认了解各项参数含义并符合以下条件时操作，如有不确定请勿执行，先联系技术支持确认。
+
+适用场景：
+
+1. **特定硬件配置**：采用 `140 mm` 第三连杆、`legacy_gripper` 夹爪或 Intel RealSense D405 腕部深度相机（`realsense_d405`）的机型。
+2. **多台同型设备识别冲突**：控制主机额外接入了多台同芯片 USB 串口设备或同型号奥比中光相机，导致 `sudo mantis-commission check-hardware` 提示设备不唯一（Lite3 自带的前部 D435 与腕部奥比中光分属不同型号，无需手动绑定）。
+
+### 配置步骤
+
+1. 运行只读扫描命令查看当前串口路径与相机序列号：
+
+   ```bash
+   sudo mantis-commission discover
+   ```
+
+2. 对照下表核对实际硬件参数后执行配置（`--apply` 会保存配置并自动重启服务生效）：
+
+   | 参数 | 可选值 | 说明 |
+   | --- | --- | --- |
+   | `--link3` | `200` / `140` | 第三连杆长度（mm），标配为 `200` |
+   | `--gripper` | `gripper_a` / `legacy_gripper` | 夹爪型号，标配 Gripper-A 为 `gripper_a` |
+   | `--camera` | `orbbec_astra_stereo_s_u3` / `realsense_d405` | 腕部深度相机型号，标配奥比中光为 `orbbec_astra_stereo_s_u3` |
+   | `--serial` | 串口路径（如 `/dev/serial/by-id/...`） | 可选；多串口冲突时填写，传入 `""` 恢复自动识别 |
+   | `--camera-serial` | 相机序列号 | 切换相机型号或多台同型相机冲突时填写，传入 `""` 恢复自动识别 |
+
+   ```bash
+   sudo mantis-commission configure \
+     --link3 <200|140> \
+     --gripper <gripper_a|legacy_gripper> \
+     --camera <orbbec_astra_stereo_s_u3|realsense_d405> \
+     [--serial "<串口路径>"] \
+     [--camera-serial "<相机序列号>"] \
+     --apply
+   ```
+
+   > 按实际硬件替换尖括号内的取值（中括号内为可选参数）。切换相机型号或拆装相机支架后，需同步核验手眼标定。
+
+---
+
+## 附录 C：开源仓库与扩展接口概览
+
+除开箱即用的网页控制界面外，Lite3-XH Mantis 从应用层到底层固件共开放了四个层级的接口，底层三件套均以 `AGPL-3.0-or-later` 协议开源，可按集成需求选用：
+
+| 接口层级 | 对应入口 / 开源仓库 | 主要提供内容 | 典型使用场景 |
+| --- | --- | --- | --- |
+| **HTTP / WebSocket API** | 本机 `http://<主机IP>:8080/api/v1` | 状态查询（`/system/state`）、位姿/轨迹/抓取/夹爪任务提交与取消（`/tasks/*`）、像素三维定位（`/vision/locate-pixel`）、全局停止（`/stop`）及 `/ws` 实时状态流与点动控制 | Python / 移动端 / 第三方调度系统快速集成，无需部署 ROS |
+| **ROS 2 控制栈** | [TNCA-Robotics/mantis-ros2](https://github.com/TNCA-Robotics/mantis-ros2)<br>本机调试：`mantis-humble` | URDF/Xacro 机械臂模型、`ros2_control` 硬件接口、解析逆解（IK）插件、MoveIt 2 与 MoveIt Servo 配置；整机默认运行在 `ROS_DOMAIN_ID=42` | 接入 ROS 2 Humble / MoveIt 2、二次定制运动规划、传感器与末端模型 |
+| **C++ SDK 与串口守护** | [TNCA-Robotics/mantis-sdk](https://github.com/TNCA-Robotics/mantis-sdk) | 串口守护进程 `mantis-hardwared`（`hardware.sock` IPC）、C++ 设备客户端库 `libmantis_device`、命令行诊断工具 `mantisctl` 与解析运动学库 `libmantis_kinematics` | 不依赖 ROS 的轻量级 C++ 集成、关节级直控与底层硬件监控 |
+| **驱动板固件与串口协议** | [TNCA-Robotics/mantis-firmware](https://github.com/TNCA-Robotics/mantis-firmware) | ESP32 底层控制固件、JSON-v1 串口/HTTP 协议规范（115200 8N1）与 Linux 离线刷写包 | 驱动板固件独立升级、串口协议直连调试与底层功能定制 |
+
+- **本机随包附带资料**：安装 `.deb` 后，`/opt/tnca-mantis/share/release/` 目录内直接提供组件清单（`components.txt`）、开源源码归档（`mantis-public-source-1.1.0.tar.xz`）及设备 IPC 与产品控制 gRPC 的 `.proto` 接口定义（`interfaces/`）。
+- **免环境干扰查看 ROS 2 话题**：在终端中使用 `mantis-humble ros2 node list` 或 `mantis-humble ros2 topic list` 可直接查看内部 ROS 2 节点与话题，不修改宿主机 ROS 环境。
+- 完整的接口字段说明、调用顺序与示例代码，请参阅 [Mantis机械臂二次开发说明.md](Mantis机械臂二次开发说明.md)。

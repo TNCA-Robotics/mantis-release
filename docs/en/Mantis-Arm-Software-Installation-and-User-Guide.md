@@ -35,7 +35,7 @@ Before powering on, verify the following:
 1. The arm base, links, gripper, and wrist-mounted Orbbec depth camera are firmly secured with no loose hardware.
 2. The arm control cable is seated in the upper USB-C port on the driver board and connected to the Lite3 smart bay (or external host computer on Lite3 Explore).
 3. The wrist camera USB cable is plugged into a **USB 3.0** port on Lite3 (or the external host computer), and the lenses are clean and unobstructed.
-4. The 12V power cable is firmly connected between the robot's 12V power output and the arm power jack.
+4. The 12V power cable is firmly connected between the robot's 12V power output and the arm power jack, and the driver board power slide switch is slid right to **`ON`**.
 5. The client PC has Wi-Fi or LAN connectivity and a modern browser (Chrome or Edge recommended).
 
 ---
@@ -72,9 +72,9 @@ On a computer with internet access, download both files from [TNCA-Robotics/mant
    - **Windows 10**: Press `Win+R`, type `powershell`, and press Enter.
    - **Windows 11**: Right-click the Start button on the taskbar and select **Terminal** (shown below).
 
-   ![Right-Click Windows 11 Start Button](../assets/software/windows-open-terminal-1.png)
+   ![Right-Click Windows 11 Start Button](../assets/software/windows-open-terminal-1-en.png)
 
-   ![Select Terminal from Menu](../assets/software/windows-open-terminal-2.png)
+   ![Select Terminal from Menu](../assets/software/windows-open-terminal-2-en.png)
 
 3. **In the local terminal**, switch to the folder containing the downloaded files and copy them to the arm host via `scp` (standard Lite3 host IP: `192.168.1.103`, username: `ysc`):
 
@@ -122,7 +122,7 @@ In the **SSH session on the host**, go to the directory containing the `.deb` fi
 
    > **Safety Notice**: With default settings and 12V power connected, starting the services moves the arm slowly into its standby pose automatically. Make sure people and obstacles are clear before running this command.
 
-### 3.4 Verify the Installation (and Optional Hardware Settings)
+### 3.4 Verify the Installation
 
 Run these read-only checks in the host terminal (they do not move the arm):
 
@@ -134,18 +134,9 @@ sudo mantis-commission status
 sudo mantis-commission check-hardware
 ```
 
-Confirm that firmware version `1.1.0`, hardware feedback, and depth-camera status all report healthy. Initial setup is now complete.
+Confirm that firmware version `1.1.0`, hardware feedback, and depth-camera status all report healthy. Initial setup is now complete—proceed directly to [Section 4: Daily Startup and Web Control](#4-daily-startup-and-web-control).
 
-> **Optional Non-Default Hardware Configuration (skip for standard kits)**: If using a `140 mm` Link 3, `legacy_gripper`, or explicit serial/camera binding on multi-device hosts, run `sudo mantis-commission discover` to list device paths and serial numbers, then apply settings with:
-> ```bash
-> sudo mantis-commission configure \
->   --link3 <200|140> \
->   --gripper <gripper_a|legacy_gripper> \
->   --camera orbbec_astra_stereo_s_u3 \
->   [--serial <serial-path>] \
->   [--camera-serial <camera-serial>] \
->   --apply
-> ```
+> **Note**: Standard factory units require no additional configuration and are ready to use after passing the checks above. Only follow [Appendix B](#appendix-b-hardware-configuration-and-multi-device-binding) to change hardware settings when confirmed to use a `140 mm` Link 3, `legacy_gripper`, D405 camera, or when multiple identical serial/camera devices on the host cause auto-discovery conflicts. If unsure, skip it and do not modify settings manually—contact technical support first if in doubt.
 
 ---
 
@@ -256,7 +247,7 @@ journalctl -u mantis-hardwared -u mantis-control-core -u mantis-control-gateway 
 | SSH / `scp` cannot reach `192.168.1.103` | Confirm the PC is connected to the Lite3 Wi-Fi, disconnect Ethernet, hotspots, and VPNs temporarily, and retry. To keep another network active at the same time, see [Appendix A](#appendix-a-lite3-network-architecture-and-multi-network-conflicts). |
 | Browser cannot open `http://<host-ip>:8080` | 1. Verify both devices are on the same LAN / Lite3 Wi-Fi with no routing conflicts (Appendix A);<br>2. Run `sudo mantis-commission status` on the host and check that `mantis-web` is `active`;<br>3. Run `curl -s http://127.0.0.1:8080/api/v1/system/state` on the host to verify the local web service responds. |
 | Page opens, but video stays stuck on connecting or fails to load | 1. Click the video banner to reconnect and verify the camera USB plug (`sudo mantis-commission check-hardware`);<br>2. On hosts with multiple NICs or virtual interfaces, set `video_bind_address` in `/etc/tnca-mantis/services.yaml` to the LAN IP used to open the web page, then restart `tnca-mantis.target`. |
-| Arm is connected via USB but reports a fault (e.g., `HARDWARE_FAULT` / `startup=3`) | Verify that the **12V power cable** is connected. Without 12V servo power, the driver board latches a startup protection fault. Plugging in 12V alone does not reboot the driver board—after connecting 12V, restart the driver board (press its reset button, or unplug both USB and 12V before reconnecting) to recover automatically. |
+| Arm is connected via USB but reports a fault (e.g., `HARDWARE_FAULT` / `firmware startup fault` / `startup=3`) | 1. Confirm that the **12V power cable** is firmly plugged in and the driver board power slide switch is slid right to **`ON`**;<br>2. **Power off Lite3 completely and power it back on** to recover;<br>3. If using an independently powered external host computer, unplug the USB control cable so the driver board powers down completely, turn on Lite3 12V power first, then reconnect the USB cable.<br>Cause: 12V power must already be present when the driver board boots; powering via USB first and adding 12V later fails servo self-check and latches a fault until power-cycled. |
 | Control buttons are disabled or report `BUSY` | Confirm the speed slider is above `0%`, close any duplicate browser control tabs, and run `sudo mantis-commission check-hardware` to inspect live state and faults. |
 | Target click reports `INVALID_DEPTH`, `OUTSIDE_WORKSPACE`, or `STALE_FRAME` | 1. **`STALE_FRAME`**: Close the popup and click again;<br>2. **`INVALID_DEPTH`**: Keep at least `25 cm` between lens and object (`25 cm`–`60 cm` recommended)—lift (`Z+`) or retract (`X−`) if too close, and avoid edges, shadows, or transparent/glossy/pure-black surfaces;<br>3. **`OUTSIDE_WORKSPACE`**: Move the object into the reachable zone in front of the arm and select again. |
 | Grasp position is consistently offset | Check the wrist camera mount, gripper, and arm base for looseness or shift; re-verify hand-eye calibration after any camera or gripper removal. |
@@ -286,23 +277,6 @@ If local troubleshooting does not resolve the issue, capture and pull a diagnost
    ```
 
 Send `mantis-diagnostics.txt` along with the unit serial number (S/N), robot variant, steps to reproduce, and any photos or screenshots to technical support (remove any personal passwords or sensitive details first).
-
----
-
-## 6. Open-Source Repositories and Integration Interfaces
-
-Beyond the built-in web UI, Lite3-XH Mantis exposes four integration layers from application APIs down to firmware. The three lower-level repositories are open-sourced under `AGPL-3.0-or-later`:
-
-| Layer | Entry Point / Repository | Provided Capabilities | Typical Use Cases |
-| --- | --- | --- | --- |
-| **HTTP / WebSocket API** | Local `http://<host-ip>:8080/api/v1` | State queries (`/system/state`), pose/trajectory/grasp/gripper tasks and cancellation (`/tasks/*`), 3D pixel localization (`/vision/locate-pixel`), global stop (`/stop`), and `/ws` live telemetry & jogging | Quick Python, mobile, or fleet-controller integration without ROS |
-| **ROS 2 Stack** | [TNCA-Robotics/mantis-ros2](https://github.com/TNCA-Robotics/mantis-ros2)<br>Local CLI: `mantis-humble` | URDF/Xacro arm models, `ros2_control` hardware interface, analytic IK plugin, MoveIt 2 and MoveIt Servo configs (default runtime domain: `ROS_DOMAIN_ID=42`) | ROS 2 Humble / MoveIt 2 integration, custom motion planning, custom sensors or end effectors |
-| **C++ SDK & Serial Daemon** | [TNCA-Robotics/mantis-sdk](https://github.com/TNCA-Robotics/mantis-sdk) | Serial daemon `mantis-hardwared` (`hardware.sock` IPC), C++ device client `libmantis_device`, CLI tool `mantisctl`, and analytic kinematics library `libmantis_kinematics` | Lightweight ROS-free C++ integration, direct joint control, and low-level hardware monitoring |
-| **Driver Board Firmware & Protocol** | [TNCA-Robotics/mantis-firmware](https://github.com/TNCA-Robotics/mantis-firmware) | ESP32 firmware, JSON-v1 serial/HTTP protocol spec (115200 8N1), and Linux offline flashing bundles | Standalone firmware updates, direct serial debugging, and low-level firmware customization |
-
-- **Bundled release files on host**: Installing the `.deb` places the component manifest (`components.txt`), public source archive (`mantis-public-source-1.1.0.tar.xz`), and `.proto` interface definitions for device IPC and control gRPC (`interfaces/`) under `/opt/tnca-mantis/share/release/`.
-- **Inspecting ROS 2 topics without altering the host environment**: Run `mantis-humble ros2 node list` or `mantis-humble ros2 topic list` directly from a terminal.
-- Detailed schemas, call sequences, and code samples are documented in [Mantis-Arm-Developer-Guide.md](Mantis-Arm-Developer-Guide.md).
 
 ---
 
@@ -389,3 +363,61 @@ ssh ysc@192.168.1.103
 ```
 
 > **Note**: Live video streams use WebRTC over UDP, which SSH TCP port forwarding cannot carry. To view video and operate the web UI while staying connected to another network, use **Option 1 (Temporary Route)**.
+
+---
+
+## Appendix B: Hardware Configuration and Multi-Device Binding
+
+> **Caution**: `mantis-commission configure` directly overwrites system-wide hardware settings; incorrect parameters will cause gripper, kinematics, or camera malfunctions. Default settings already take effect automatically after installing the `.deb` on standard factory units, so this section is not needed for standard setups. Proceed only when each parameter is clearly understood and one of the cases below applies; if unsure, do not run these commands and contact technical support first.
+
+Applicable scenarios:
+
+1. **Specific hardware configurations**: Units equipped with a `140 mm` Link 3, `legacy_gripper`, or an Intel RealSense D405 wrist depth camera (`realsense_d405`).
+2. **Multiple identical devices causing auto-discovery conflicts**: Hosts with additional USB serial bridges using the same chip or a second Orbbec camera attached, causing `sudo mantis-commission check-hardware` to report ambiguous devices (the Lite3 front D435 and wrist Orbbec are different camera models, do not conflict, and require no manual binding).
+
+### Configuration Steps
+
+1. Run the read-only discovery command to list current serial paths and camera serial numbers:
+
+   ```bash
+   sudo mantis-commission discover
+   ```
+
+2. Verify each parameter against the table below and apply the configuration (`--apply` saves settings and restarts services automatically):
+
+   | Parameter | Allowed Values | Description |
+   | --- | --- | --- |
+   | `--link3` | `200` / `140` | Link 3 length in mm (standard: `200`) |
+   | `--gripper` | `gripper_a` / `legacy_gripper` | Gripper model (standard Gripper-A: `gripper_a`) |
+   | `--camera` | `orbbec_astra_stereo_s_u3` / `realsense_d405` | Wrist depth camera model (standard Orbbec: `orbbec_astra_stereo_s_u3`) |
+   | `--serial` | Serial path (e.g., `/dev/serial/by-id/...`) | Optional; set only on multi-serial conflicts, or pass `""` to restore auto-discovery |
+   | `--camera-serial` | Camera serial number | Required when switching camera models or resolving multi-camera conflicts; pass `""` to restore auto-discovery |
+
+   ```bash
+   sudo mantis-commission configure \
+     --link3 <200|140> \
+     --gripper <gripper_a|legacy_gripper> \
+     --camera <orbbec_astra_stereo_s_u3|realsense_d405> \
+     [--serial "<serial-path>"] \
+     [--camera-serial "<camera-serial>"] \
+     --apply
+   ```
+
+   > Replace angle-bracket values to match the actual hardware (bracketed flags are optional). Re-verify hand-eye calibration after switching camera models or remounting the camera bracket.
+
+---
+
+## Appendix C: Open-Source Repositories and Integration Interfaces
+
+Beyond the built-in web UI, Lite3-XH Mantis exposes four integration layers from application APIs down to firmware. The three lower-level repositories are open-sourced under `AGPL-3.0-or-later`:
+
+| Layer | Entry Point / Repository | Provided Capabilities | Typical Use Cases |
+| --- | --- | --- | --- |
+| **HTTP / WebSocket API** | Local `http://<host-ip>:8080/api/v1` | State queries (`/system/state`), pose/trajectory/grasp/gripper tasks and cancellation (`/tasks/*`), 3D pixel localization (`/vision/locate-pixel`), global stop (`/stop`), and `/ws` live telemetry & jogging | Quick Python, mobile, or fleet-controller integration without ROS |
+| **ROS 2 Stack** | [TNCA-Robotics/mantis-ros2](https://github.com/TNCA-Robotics/mantis-ros2)<br>Local CLI: `mantis-humble` | URDF/Xacro arm models, `ros2_control` hardware interface, analytic IK plugin, MoveIt 2 and MoveIt Servo configs (default runtime domain: `ROS_DOMAIN_ID=42`) | ROS 2 Humble / MoveIt 2 integration, custom motion planning, custom sensors or end effectors |
+| **C++ SDK & Serial Daemon** | [TNCA-Robotics/mantis-sdk](https://github.com/TNCA-Robotics/mantis-sdk) | Serial daemon `mantis-hardwared` (`hardware.sock` IPC), C++ device client `libmantis_device`, CLI tool `mantisctl`, and analytic kinematics library `libmantis_kinematics` | Lightweight ROS-free C++ integration, direct joint control, and low-level hardware monitoring |
+| **Driver Board Firmware & Protocol** | [TNCA-Robotics/mantis-firmware](https://github.com/TNCA-Robotics/mantis-firmware) | ESP32 firmware, JSON-v1 serial/HTTP protocol spec (115200 8N1), and Linux offline flashing bundles | Standalone firmware updates, direct serial debugging, and low-level firmware customization |
+
+- **Bundled release files on host**: Installing the `.deb` places the component manifest (`components.txt`), public source archive (`mantis-public-source-1.1.0.tar.xz`), and `.proto` interface definitions for device IPC and control gRPC (`interfaces/`) under `/opt/tnca-mantis/share/release/`.
+- **Inspecting ROS 2 topics without altering the host environment**: Run `mantis-humble ros2 node list` or `mantis-humble ros2 topic list` directly from a terminal.
+- Detailed schemas, call sequences, and code samples are documented in [Mantis-Arm-Developer-Guide.md](Mantis-Arm-Developer-Guide.md).

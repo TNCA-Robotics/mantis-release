@@ -112,41 +112,7 @@ sudo mantis-commission check-hardware
 
 When `check-hardware` reports firmware version `1.1.0` along with valid hardware feedback and camera status, both software and hardware connections are ready.
 
----
-
-## Changing Hardware Configuration (Non-Standard Setups Only)
-
-For hardware configurations other than the factory default (such as a `140 mm` Link 3, `legacy_gripper`, or explicit binding when multiple USB serial devices or cameras are connected), use the built-in `mantis-commission` tool.
-
-### 1. List Detected Serial Devices and Cameras
-
-```bash
-sudo mantis-commission discover
-```
-
-### 2. Apply New Configuration
-
-`--link3`, `--gripper`, and `--camera` are required. Passing `--apply` saves the configuration and restarts the services:
-
-```bash
-sudo mantis-commission configure \
-  --link3 200 \
-  --gripper gripper_a \
-  --camera orbbec_astra_stereo_s_u3 \
-  --apply
-```
-
-Common options:
-- `--link3`: Link 3 nominal length, `200` or `140` (mm).
-- `--gripper`: Gripper model, `gripper_a` or `legacy_gripper`.
-- `--camera`: Wrist camera model (default: `orbbec_astra_stereo_s_u3`).
-- `--link3-insertion-mm`: Per-unit total carbon-tube insertion depth at both ends in mm (default: `0.0`; leave unset unless a custom calibration value is provided).
-- `--serial <PATH>`: Explicit serial device path (e.g., `/dev/serial/by-id/...`) when multiple serial devices are connected; pass `""` to restore auto-detection.
-- `--camera-serial <SERIAL>`: Explicit camera serial number when multiple cameras are connected; pass `""` to restore auto-detection.
-- `--startup-ready-pose`: Move to the ready pose automatically after power-on initialization, `enabled` (default) or `disabled`.
-- `--encoder`: Video encoder backend, `jetson` or `x264` (auto-detected by default).
-
-> All configuration files are stored under `/etc/tnca-mantis/` (for example, edit `services.yaml` or `vision.yaml` to change the web port, network bind address, or debug options). After manual edits, run `sudo systemctl restart tnca-mantis.target` to apply changes.
+> **Note**: Standard factory units require no additional configuration and are ready to use after passing the checks above. Only follow [Appendix B of the Software Installation and User Guide](docs/en/Mantis-Arm-Software-Installation-and-User-Guide.md#appendix-b-hardware-configuration-and-multi-device-binding) to modify hardware settings when confirmed to use a `140 mm` Link 3, `legacy_gripper`, D405 camera, or when multiple identical serial/camera devices on the host cause auto-discovery conflicts. If unsure, skip it and do not modify settings manually—contact technical support first if in doubt.
 
 ---
 
@@ -191,12 +157,14 @@ sudo apt purge tnca-mantis
 
 ## Troubleshooting
 
-- **The arm is connected to the host but reports a fault and cannot be controlled.**
-  - Check that the **12V power cable** is connected. Without 12V servo power, the driver board triggers a startup protection fault. Connecting 12V alone does not automatically reboot the driver board—after connecting 12V power, restart the driver board (press its reset button, or disconnect both USB and 12V before reconnecting) to recover automatically.
+- **The arm is connected to the host but reports a fault (e.g., `HARDWARE_FAULT` / `firmware startup fault`) and cannot be controlled.**
+  - Confirm that the **12V power cable** is firmly plugged in and the driver board power slide switch is slid right to **`ON`**, then **power off Lite3 completely and power it back on** to recover.
+  - If using an independently powered external host computer, unplug the USB control cable so the driver board powers down completely, turn on Lite3 12V power first, then reconnect the USB cable.
+  - Cause: 12V power must already be present when the driver board boots; powering via USB first and adding 12V later fails servo self-check and latches a fault until power-cycled.
 - **Upgrade or uninstall is blocked because the arm is busy.**
   - To avoid interrupting active motion, the package script verifies that the arm is idle first. Wait for the current motion to finish, or run `sudo systemctl stop tnca-mantis.target` before running `apt`.
-- **Multiple USB serial devices or cameras are connected and the arm or camera does not connect automatically.**
-  - Run `sudo mantis-commission discover` to inspect device paths and serial numbers, then bind them explicitly with `mantis-commission configure ... --serial <SERIAL_PATH> --camera-serial <CAMERA_SERIAL> --apply`.
+- **Multiple identical USB serial devices or cameras are connected and cause auto-discovery conflicts.**
+  - The Lite3 front D435 and wrist Orbbec are different camera models, do not conflict, and require no manual binding. If additional serial bridges using the same chip or a second Orbbec camera cause ambiguity, verify the devices first and bind them per [Appendix B of the Software Installation and User Guide](docs/en/Mantis-Arm-Software-Installation-and-User-Guide.md#appendix-b-hardware-configuration-and-multi-device-binding).
 - **The web page opens, but the camera video stream stays loading.**
   - On hosts with multiple active network interfaces (e.g., hotspot + Ethernet + virtual bridges), set `video_bind_address` in `/etc/tnca-mantis/services.yaml` to the IP address used to access the web interface, then run `sudo systemctl restart tnca-mantis.target`.
 - **Does upgrading the `.deb` package require reflashing the driver board firmware?**

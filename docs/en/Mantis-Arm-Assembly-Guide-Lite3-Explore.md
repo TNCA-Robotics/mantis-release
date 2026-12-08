@@ -19,19 +19,19 @@ Check the included Packing List and verify all six numbered items below:
 2. **Lite3 Explore Wedge Block**: Angled adapter block that sits between the arm base and the Lite3 chassis.
 3. **Arm Control Cable (USB-A to USB-C)**: Links the arm driver board USB-C port to a USB port on the external host computer.
 4. **Arm Power Cable (XT30 to DC 12V)**: Connects the Lite3 12V power output to the arm power input jack.
-5. **Fastener Kit**: Includes M3×16 base mounting screws, spring washers, black flat washers, and spare hardware.
+5. **Fastener Kit**: Includes 4 × M3×16 base mounting screws, spring washers, and black flat washers.
 6. **Document Pouch**: Packing list, certificate of quality, and quick-start & safety card.
 
 ![Lite3 Explore Packing List Overview](../assets/assembly/kit-overview-explore.jpg)
 
-Throughout this guide, "front" refers to the forward-facing end of Lite3. Work on a clean, flat bench.
+Throughout this guide, "front" refers to the forward-facing end of Lite3. Work on a clean, flat bench and store the removed original screws in a safe place.
 
 ---
 
 ## 1. Remove the Front Expansion Interface Box Screws
 
 1. Confirm that Lite3 is powered off with no external power connected, and set it on a flat, stable workbench.
-2. Remove the 2 front mounting screws on the Lite3 Explore Expansion Interface Box (circled in red below) and **keep them aside**—they will be reused in Section 2 to fasten the rear of the arm base.
+2. Using a Phillips screwdriver, turn counterclockwise as shown to remove the 2 original front mounting screws on the Lite3 Explore Expansion Interface Box (circled in red below), and store them safely.
 
 ![Front Mounting Screws on the Lite3 Explore Expansion Interface Box](../assets/assembly/explore-interface-box-front-screws-en.jpg) ![Removed Front Expansion Interface Box Screws](../assets/assembly/explore-interface-box-screws-removed.jpg)
 
@@ -52,9 +52,9 @@ Throughout this guide, "front" refers to the forward-facing end of Lite3. Work o
 
    ![Align Protruding Screws with Front Mounting Holes](../assets/assembly/explore-base-stack-step2.jpg) ![Tighten Front Arm Base Screws Clockwise](../assets/assembly/explore-base-mounted-on-lite3.jpg)
 
-2. Reinstall the 2 Expansion Interface Box front screws removed in Section 1 into the rear mounting holes of the arm base (circled in red below). Confirm that the base is straight and centered, then tighten all 4 screws (front and rear) alternately and evenly. Give the base a gentle tug to make sure it sits solid with no wobble or gap.
+2. Fit a black flat washer onto each of the remaining **2 × M3×16 screws** from the fastener kit, insert them into the rear mounting holes of the arm base (circled in red below), and turn them clockwise as shown to start them lightly. Confirm that the base is straight and centered, then tighten all 4 screws (front and rear) alternately and evenly. Give the base a gentle tug to make sure it sits solid with no wobble or gap.
 
-   ![Fasten Rear Arm Base Screws](../assets/assembly/explore-base-rear-screws.jpg)
+   ![Tighten Rear M3×16 Arm Base Screws Clockwise](../assets/assembly/explore-base-rear-screws-en.jpg)
 
 ---
 
@@ -75,8 +75,11 @@ Throughout this guide, "front" refers to the forward-facing end of Lite3. Work o
 2. Plug the **XT30 connector** of the power cable into the center **12V** power output port on the rear of the Expansion Interface Box (① red square below).
 3. Plug the **DC barrel connector** into the power input jack at the top of the arm driver board (② red square below).
 4. Check that both plugs are fully seated and that the cable clears all arm joints and leg linkages throughout their full range of motion.
+5. Check the power slide switch at the top of the arm driver board (immediately to the right of the DC power jack) and confirm it is slid right to the **`ON`** position (highlighted below). If left in `OFF`, the driver board will still power on over USB 5V while the servos have no 12V power, causing the host to report a hardware fault (`HARDWARE_FAULT` / `firmware startup fault`) and preventing the arm from moving.
 
 ![12V Power Cable Connected Between Center 12V Port and Arm Power Jack](../assets/assembly/explore-power-cable-connected-en.jpg)
+
+![Confirm Arm Driver Board Power Switch Is Slid Right to ON](../assets/assembly/arm-power-switch-on-en.jpg)
 
 ---
 
@@ -93,9 +96,9 @@ The wrist-mounted Orbbec depth camera and its camera-side cable are factory-inst
 
 Check each item before turning on power:
 
-- [ ] The M3×16 screws, spring washers, black flat washers, arm base, and wedge block are stacked in order, and both front M3×16 screws and the 2 rear Expansion Interface Box screws are tight with no wobble.
+- [ ] The front M3×16 screws, spring washers, black flat washers, arm base, and wedge block are stacked in order, and both front M3×16 screws and the 2 rear M3×16 screws (with black flat washers) are tight with no wobble.
 - [ ] The USB-C end of the arm control cable (USB-A to USB-C) is firmly seated in the upper USB-C port on the arm driver board, and the USB-A end is connected to the external host computer.
-- [ ] The XT30-to-DC power cable is firmly seated in both the center 12V output port on the Expansion Interface Box and the arm driver board power jack.
+- [ ] The XT30-to-DC power cable is firmly seated in both the center 12V output port on the Expansion Interface Box and the arm driver board power jack, and the driver board power switch is slid right to **ON**.
 - [ ] The wrist-mounted Orbbec Astra Stereo S U3 camera is secure, its USB cable is plugged into a USB 3.0 port on the external host computer, and enough slack is left along the arm for full joint travel.
 - [ ] All cables are neatly dressed and clear all arm joints and leg linkages without pinching, snagging, or pulling.
 
