@@ -12,9 +12,9 @@
 - 尚未完成硬件装机与接线，请先参阅对应机型的组装说明：[Lite3 探索版](Mantis机械臂组装说明（Lite3探索版）.md) / [Lite3 专业版](Mantis机械臂组装说明（Lite3专业版）.md) / [Lite3 激光版](Mantis机械臂组装说明（Lite3激光版）.md)；
 - 如需编写自定义程序、接入 HTTP / ROS 2 / C++ 接口或定制固件，请参阅 [Mantis机械臂二次开发说明.md](Mantis机械臂二次开发说明.md) 或对应开源仓库（[mantis-firmware](https://github.com/TNCA-Robotics/mantis-firmware)、[mantis-sdk](https://github.com/TNCA-Robotics/mantis-sdk)、[mantis-ros2](https://github.com/TNCA-Robotics/mantis-ros2)）。
 
-> **安全提示**：首次使用前，请确保机械臂已按对应版本的《机械臂组装说明》完成安装，12V 电源线、控制线与相机数据线连接牢固，机械臂运动范围内无人员、障碍物和易损物品。运行期间请勿手扶或强行阻挡连杆，同一时间仅保留一个控制端操作；如发生异常运动，立即松开按钮并随时准备物理断开 12V 供电。
+> **安全提示**：**严禁在机器狗运动过程中驱动机械臂。** 机器狗执行起立、趴下、转向、行走或机身姿态调整前，必须先将机械臂收回至安全位置并确认停稳；仅在机器狗静止稳定时方可操作机械臂。使用前请确认 12V 电源线、控制线与相机数据线连接牢固，运动范围内无人员、障碍物和易损物品；运行期间请勿手扶或强行阻挡连杆，同一时间仅保留一个控制端操作，如发生异常运动立即松开按钮并随时准备物理断开 12V 供电。
 
-> **关于固件与上位机软件边界**：安装或升级上位机 `.deb` 软件包（`tnca-mantis`）**不会修改机械臂驱动板（ESP32）上的固件**。如需升级或重新刷写驱动板固件，请前往 [TNCA-Robotics/mantis-firmware Releases](https://github.com/TNCA-Robotics/mantis-firmware/releases) 下载对应版本的离线固件包单独刷写。
+> **关于固件与上位机软件边界**：安装或升级上位机 `.deb` 软件包（`tnca-mantis`）**不会修改机械臂驱动板（ESP32）上的固件**。如需升级或重新刷写驱动板固件，请前往 [mantis-firmware Releases](https://github.com/TNCA-Robotics/mantis-firmware/releases) 下载对应版本的离线固件包单独刷写。
 
 ---
 
@@ -46,10 +46,12 @@ Lite3-XH Mantis 机械臂上位机软件包（`tnca-mantis`）集成了机械臂
 
 ### 3.1 步骤一：在电脑联网状态下下载安装包
 
-在操作电脑联网状态下，前往 [TNCA-Robotics/mantis-release Releases](https://github.com/TNCA-Robotics/mantis-release/releases) 下载以下两个文件到本地同一文件夹（例如桌面或“下载”目录）：
+在操作电脑联网状态下，前往 [mantis-release Releases](https://github.com/TNCA-Robotics/mantis-release/releases) 下载以下两个文件到本地同一文件夹（例如桌面或“下载”目录）：
 
 - `tnca-mantis_1.1.0-ubuntu20.04_arm64.deb`
 - `tnca-mantis_1.1.0-ubuntu20.04_arm64.deb.sha256`
+
+> **联网提醒**：机器狗 Wi-Fi 本身不提供互联网接入。下一步若电脑**仅连接机器狗 Wi-Fi**（未按[附录 A](#附录-alite3-网络架构与多网络冲突处理)同时配置其他可上网网络），将无法打开普通网页、搜索或下载文件；请务必在当前联网状态下先将上面两个文件下载到本地，并提前打开或保存本说明页面。
 
 ### 3.2 步骤二：连接控制主机并传输安装包
 
@@ -62,9 +64,9 @@ Lite3-XH Mantis 机械臂上位机软件包（`tnca-mantis`）集成了机械臂
    | Wi-Fi 名称（SSID） | `YSC-JYML-xxxxxx-5G` |
    | 初始 Wi-Fi 密码 | `12345678` |
 
-   SSID 中的 `xxxxxx` 为设备标识，不同机器狗显示字符可能不同；连接后系统提示“无 Internet”属于正常现象。
+   SSID 中的 `xxxxxx` 为设备标识，不同机器狗显示字符可能不同。机器狗 Wi-Fi 本身不提供外网接入，连接后系统提示“无 Internet”属于正常现象；**仅连接该 Wi-Fi 时**电脑只能与机器狗本地通信，无法访问互联网。
 
-   首次操作建议暂时断开电脑的有线网、手机热点与 VPN，避免多网络路由冲突。如需同时连接其他网络，请参阅[附录 A：Lite3 网络架构与多网络冲突处理](#附录-alite3-网络架构与多网络冲突处理)。
+   首次操作建议暂时断开电脑的有线网、手机热点与 VPN，避免多网络路由冲突。如需在连接机器狗的同时保留互联网访问，请参阅[附录 A：Lite3 网络架构与多网络冲突处理](#附录-alite3-网络架构与多网络冲突处理)。
 
    ![连接机器狗 Wi-Fi](../assets/software/wifi-lite3-connected.png)
 
@@ -76,7 +78,25 @@ Lite3-XH Mantis 机械臂上位机软件包（`tnca-mantis`）集成了机械臂
 
    ![选择终端打开命令行](../assets/software/windows-open-terminal-2.png)
 
-3. **在电脑本地终端中**进入刚下载安装包的目录，通过 `scp` 将文件传到机械臂控制主机（Lite3 常见地址为 `192.168.1.103`，用户名为 `ysc`）：
+3. **将终端切换到安装包所在目录**。以下以 `D:\Downloads` 为例，实际操作时请替换为电脑上保存两个安装包文件的文件夹路径：
+   - 在 Windows 文件资源管理器中，打开存放刚下载的两个安装包文件的文件夹：
+
+     ![查看下载的安装包文件](../assets/software/windows-folder-files.png)
+
+   - 单击窗口顶部**地址栏的空白处**（或按快捷键 `Ctrl+L`），待完整路径高亮选中后按 `Ctrl+C` 复制：
+
+     ![选中并复制文件夹路径](../assets/software/windows-copy-folder-path.png)
+
+   - 回到刚打开的终端窗口，运行 `cd "<刚才复制的路径>"` 切换目录，再运行 `ls` 确认列表中能看到 `.deb` 与 `.sha256` 两个文件（以 `D:\Downloads` 为例）：
+
+     ```powershell
+     cd "D:\Downloads"
+     ls
+     ```
+
+     ![终端切换目录并确认文件存在](../assets/software/windows-terminal-ls.png)
+
+4. **在当前目录中**执行 `scp` 将两个文件传输到机械臂控制主机（Lite3 常见地址为 `192.168.1.103`，用户名为 `ysc`）：
 
    ```bash
    scp tnca-mantis_1.1.0-ubuntu20.04_arm64.deb tnca-mantis_1.1.0-ubuntu20.04_arm64.deb.sha256 ysc@192.168.1.103:~/
@@ -85,7 +105,7 @@ Lite3-XH Mantis 机械臂上位机软件包（`tnca-mantis`）集成了机械臂
    - 首次连接询问是否信任主机时，输入 `yes` 回车；
    - 提示输入密码时，输入一个英文半角单引号 `'` 后回车（输入密码时屏幕不显示字符属正常现象）。
 
-4. 文件传输完成后，在同一终端执行 SSH 登录控制主机：
+5. 文件传输完成后，在同一终端执行 SSH 登录控制主机：
 
    ```bash
    ssh ysc@192.168.1.103
@@ -101,7 +121,9 @@ Lite3-XH Mantis 机械臂上位机软件包（`tnca-mantis`）集成了机械臂
 
 ### 3.3 步骤三：校验、安装并设为开机自启
 
-在已登录的**控制主机终端**中进入安装包所在目录（上一步 `scp` 默认传至 `~/`），依次执行：
+在已登录的**控制主机终端**中进入安装包所在目录（上一步 `scp` 默认传至 `~/`），先清空机械臂周围人员与障碍物再依次执行：
+
+> **安全提示**：默认配置下，当 12V 电源已接通且服务启动时，无论是首次启动还是升级重装自动恢复服务，机械臂都会自动缓慢展开至待机准备姿态。执行前请确认机器狗静止稳定且周围无人员和障碍物。
 
 1. 校验安装包完整性并安装：
 
@@ -120,8 +142,6 @@ Lite3-XH Mantis 机械臂上位机软件包（`tnca-mantis`）集成了机械臂
    sudo systemctl enable --now tnca-mantis.target
    ```
 
-   > **安全提示**：默认配置下，服务启动且 12V 电源已接通时，机械臂会自动缓慢展开至待机准备姿态，执行前请确保周围无人员及障碍物。
-
 ### 3.4 步骤四：安装验收
 
 在控制主机终端执行以下只读检查命令（不触发机械臂额外运动）：
@@ -136,13 +156,15 @@ sudo mantis-commission check-hardware
 
 确认输出中固件版本为 `1.1.0`、硬件反馈与深度相机状态均正常，即完成首次安装，可直接进入[第 4 章](#4-日常开机与网页控制)使用网页控制。
 
-> **说明**：标准出厂整机无需额外配置，完成上方验收即可使用。仅在确认设备采用 `140 mm` 第三连杆、`legacy_gripper` 夹爪、D405 相机，或主机接入多台同型串口/相机导致识别冲突时，才需按[附录 B](#附录-b硬件配置与多同型设备绑定)手动修改配置；如不确定，请直接跳过，切勿自行修改，确有疑问时先联系技术支持确认。
+> **说明**：标准出厂整机无需额外配置，完成上方验收即可使用。仅在确认设备采用 `140 mm` 第三连杆、`legacy_gripper` 夹爪，或主机接入多台同型串口/相机导致识别冲突时，才需按[附录 B](#附录-b硬件配置与多同型设备绑定)手动修改配置；如不确定，请直接跳过，切勿自行修改，确有疑问时先联系技术支持确认。当前 `1.1.0` 标准安装包内置奥比中光（`orbbec_astra_stereo_s_u3`）相机驱动，Intel RealSense D405 支持将在后续版本更新。
 
 ---
 
 ## 4. 日常开机与网页控制
 
 完成第 3 章首次安装后，日常开机与操作全程只需使用浏览器。
+
+> **联动安全提示**：**严禁在机器狗运动过程中驱动机械臂。** 机器狗执行起立、趴下、转向、行走或机身姿态调整前，请先将机械臂收回至安全位置并确认停稳。
 
 ### 4.1 开机与机械臂姿态确认
 
@@ -168,34 +190,37 @@ http://192.168.1.103:8080
 
 ### 4.3 一键夹取
 
-控制界面左侧为“一键夹取”功能区，支持**彩色**与**深度**两路实时视频无延迟切换。
+控制界面左侧为“一键夹取”功能区，支持**彩色**与**深度**两路实时视频即时切换。
+
+> **深度相机有效工作距离**：当前 `1.1.0` 默认点选测距范围为 **`25 cm`～`250 cm`**，结合机械臂工作空间，**推荐使镜头与目标物体保持 `25 cm`～`60 cm` 的距离**。距离小于 `25 cm` 时，彩色画面虽清晰，但深度画面可能呈黑色，点选目标时弹窗将显示`实际坐标: 不可用`并报错 `INVALID_DEPTH`。
 
 1. **检查彩色与深度画面**：
    - **彩色**：观察目标物体的颜色、轮廓和位置；
-   - **深度**：确认目标表面存在连续有效的彩色深度区域（非黑色空洞）。标配奥比中光 Astra Stereo S U3 相机的有效测距范围为 `25 cm`～`250 cm`，结合机械臂工作空间，**建议使镜头与目标保持 `25 cm`～`60 cm` 的观测距离**。
-
-   > **目标没有深度信息时的处理方法**：
-   > - **距离过近**：目标距相机镜头过近（尤其是小于 `25 cm` 的近距盲区附近）时，深度图会出现黑色缺失。可使用右侧自由控制将机械臂略微抬高（`Z+`）或后退（`X−`），拉开距离至 `25 cm` 以上再重新观察与点选；
-   > - **表面材质或光照影响**：透明、镜面反光、纯黑吸光表面或强逆光环境容易导致深度缺失，可微调观察角度、改善室内漫射照明，或优先点击目标顶部平整、漫反射明显的区域。
+   - **深度**：确认目标表面呈连续有效的彩色区域（非黑色空洞）。
 
    ![彩色视频画面](../assets/software/web-ui-color-stream.png) ![深度视频画面](../assets/software/web-ui-depth-stream.png)
 
 2. **点选目标位置**：
    - 将目标物体置于机械臂前方可达区域内，周围预留夹爪活动空间；
    - 在视频画面中点击目标**顶部中心位置**（避开边缘、阴影或反光点），页面会弹出靶标与坐标框，显示`像素位置`与`实际坐标`（单位 `cm`）；
-   - 核对靶标位置与坐标数值无异常。若右下角**`确认抓取`**按钮保持灰色不可点击，请查看弹窗中的警告信息（如无有效深度、超出范围或视频帧过期 `STALE_FRAME`），点击`关闭`后重新点选有效目标即可。
+   - 当选点通过可执行检查且仍有效、整机允许启动抓取时，右下角**`确认抓取`**按钮变为可点击状态；核对靶标位置与坐标数值无异常后再点击执行。
+
+   > **弹窗报错或`确认抓取`灰色时的处理方法**
+   > - **`INVALID_DEPTH`（`实际坐标: 不可用`）**：切到左侧“深度”画面查看目标区域。若呈黑色且离镜头过近，用右侧自由控制（见 [4.4 节](#44-自由控制)）将机械臂抬高（`Z+`）或后退（`X−`），拉开至 `25 cm`～`60 cm` 且目标显示有效色彩后再点选；若距离合适仍呈黑色，多为透明、反光、纯黑表面或强逆光，可微调角度、改善照明或换点平整漫反射区域。
+   > - **`OUTSIDE_WORKSPACE`**：目标超出机械臂可达范围，将目标移至机械臂前方工作区内再点选。
+   > - **`STALE_FRAME`**：所选视频帧已过期，点击`关闭`后重新点选即可。
 
    ![点选目标位置与坐标弹窗](../assets/software/web-ui-target-selected.png)
 
 3. **执行夹取**：
-   - 确认目标无误且工作区清空后，点击右下角**`确认抓取`**按钮，机械臂自动按“张开夹爪 → 接近目标 → 闭合夹爪 → 退回安全姿态”完成抓取；
+   - 确认目标无误且工作区清空后，点击右下角**`确认抓取`**按钮，机械臂自动按“张开夹爪 → 接近目标 → 闭合夹爪 → 退回起抓位置（如配置了预抓取偏移则退回预抓取位）”完成抓取；
    - 执行期间页面会锁定右侧手动按钮，请勿触碰机械臂或进入其运动范围。
 
 ### 4.4 自由控制
 
-控制界面右侧为“自由控制”功能区，所有控制按钮均采用**按住运动、松开即停**方式；指针移出按钮、切换浏览器标签页、窗口失焦或网络中断时，系统也会自动发送停止命令。
+控制界面右侧为“自由控制”功能区，所有控制按钮均采用**按住运动、松开即停**方式；指针移出按钮、切换浏览器标签页或窗口失焦时，页面会立即发送停止命令；网络断开或控制流超时后，系统也会按点动有效期自动停机。已提交的自动抓取任务按自身流程执行，不受页面断开影响。
 
-- **末端位置控制**（以机械臂基座坐标系 `base_link` 为参考，方向固定不随操作人员站位变化）：
+- **末端位置控制**：以机械臂基座坐标系 `base_link` 为参考，方向固定不随操作人员站位变化：
 
   | 轴向 | 对应方向 |
   | --- | --- |
@@ -205,7 +230,7 @@ http://192.168.1.103:8080
 
 - **关节角度控制**：`J1+`/`J1−`（基座旋转）、`J2+`/`J2−`（肩部俯仰）、`J3+`/`J3−`（肘部俯仰）。接近限位或奇异姿态时系统会自动减速或停止，松开按钮并向安全方向退出即可。
 - **夹爪控制**：`夹抓开` / `夹抓关` 控制夹爪张开与闭合（标配 `Gripper-A` 行程为 `0.0`～`2.15` rad）。夹紧物体后及时松开按钮，避免长时间顶紧硬物。
-- **运动速度调节**：右侧下方滑块范围为 `0%`～`100%`（页面打开默认 `100%`；`0%` 时按钮不产生运动）。首次调试、狭小空间操作或更换负载时，建议先降至 `10%`～`20%` 短按试方向，确认安全后再逐步调高。
+- **运动速度调节**：右侧下方滑块范围为 `0%`～`100%`，页面打开默认 `100%`，设为 `0%` 时按钮不产生运动。首次调试、狭小空间操作或更换负载时，建议先降至 `10%`～`20%` 短按试方向，确认安全后再逐步调高。
 
 ![右侧自由控制区与速度调节滑块](../assets/software/web-ui-manual-control.png)
 
@@ -213,7 +238,7 @@ http://192.168.1.103:8080
 
 1. 确认所有抓取任务与手动控制均已停止，释放夹爪负载，将机械臂移至断电自然下垂也不会碰撞机身或相机的安全停放姿态。
 2. 关闭浏览器控制页面。
-3. 直接按机器狗或主机的正常关机流程关机断电即可（系统关机时会自动停止机械臂服务；若需在主机保持开机状态下临时停用机械臂服务，可执行 `sudo systemctl stop tnca-mantis.target`）。
+3. 直接按机器狗或主机的正常关机流程关机断电即可（系统关机时会自动停止机械臂服务）。
 
 ---
 
@@ -246,12 +271,12 @@ journalctl -u mantis-hardwared -u mantis-control-core -u mantis-control-gateway 
 | --- | --- |
 | SSH / `scp` 无法连接 `192.168.1.103` | 确认电脑已连上机器狗 Wi-Fi，暂时断开网线、热点与 VPN 后重试；如需保留其他网络连接，请参阅[附录 A](#附录-alite3-网络架构与多网络冲突处理) |
 | 浏览器打不开 `http://<主机IP>:8080` | 1. 确认电脑与主机在同一局域网/机器狗 Wi-Fi，并排除多网络路由冲突（见附录 A）；<br>2. 在主机执行 `sudo mantis-commission status` 确认 `mantis-web` 为 `active`；<br>3. 在主机执行 `curl -s http://127.0.0.1:8080/api/v1/system/state` 检查本地服务是否正常响应 |
-| 页面已打开，但一直`连接中...`或`视频连接失败` | 1. 点击视频区提示条重试重连，检查相机 USB 线是否插牢（运行 `sudo mantis-commission check-hardware` 核验）；<br>2. 若主机连有多张网卡/虚拟网卡，在 `/etc/tnca-mantis/services.yaml` 中将 `video_bind_address` 设为访问网页所用的局域网 IP 后重启 `tnca-mantis.target` |
-| 机械臂已插 USB 但报故障（常见 `HARDWARE_FAULT` / `firmware startup fault` / `startup=3`） | 1. 确认 **12V 电源线**已插紧，且驱动板顶部供电拨动开关已向右拨至 **`ON`**；<br>2. 确认后，**将机器狗整机关机断电再重新开机**即可恢复；<br>3. 若外部算力主机为独立供电，请先拔下控制线让驱动板彻底断电，开启机器狗 12V 供电后再插回控制线。<br>原因：驱动板上电启动时必须已有 12V 供电；若先接 USB 通电、后补 12V，自检检测不到舵机就会锁存故障，必须重新上电清除 |
+| 页面已打开，但一直`连接中...`或`视频连接失败` | 1. 点击视频区提示条重试重连，检查相机 USB 线是否插牢（运行 `sudo mantis-commission check-hardware` 核验）；<br>2. 若主机连有多张网卡/虚拟网卡，在 `/etc/tnca-mantis/services.yaml` 中将 `video_bind_address` 设为访问网页所用的局域网 IP 后执行 `sudo systemctl restart mantis-video-gateway.service` |
+| 机械臂已插 USB 但报故障（常见 `HARDWARE_FAULT` / `firmware startup fault` / `startup=3`） | 1. 确认 **12V 电源线**已插紧，且驱动板顶部供电拨动开关已向右拨至 **`ON`**；<br>2. 排除 12V 供电、舵机总线或过流等故障后，**将机器狗整机关机断电再重新开机**恢复；<br>3. 若外部算力主机为独立供电，请先拔下控制线让驱动板彻底断电，开启机器狗 12V 供电后再插回控制线。<br>原因：驱动板上电自检阶段缺少 12V 供电或存在总线/舵机故障时会锁存启动故障，需排除故障后重新上电恢复 |
 | 控制按钮灰显无响应或提示 `BUSY` | 检查`运动速度`是否大于 `0%`，关闭多余的浏览器控制页面，运行 `sudo mantis-commission check-hardware` 查看实时状态与故障 |
 | 点选目标提示 `INVALID_DEPTH` / `OUTSIDE_WORKSPACE` / `STALE_FRAME` | 1. **`STALE_FRAME`**（帧过期）：关闭弹窗重新点选即可；<br>2. **`INVALID_DEPTH`**（无有效深度）：确认目标与相机镜头距离不小于 `25 cm`（建议 `25 cm`～`60 cm`），过近时先用自由控制抬高（`Z+`）或后退（`X−`）机械臂；同时避开边缘、阴影及透明/强反光/纯黑表面；<br>3. **`OUTSIDE_WORKSPACE`**（超出范围）：将目标移至机械臂前方可达工作区内再重新点选 |
 | 夹取位置持续固定偏移 | 检查腕部相机支架、夹爪与底座是否松动移位；拆装过相机或夹爪后需重新核验手眼标定 |
-| 升级或卸载 `.deb` 时被拦截中止 | 安装脚本会先检测机械臂是否空闲。等待当前动作结束，或先执行 `sudo systemctl stop tnca-mantis.target` 后再运行 `apt` |
+| 升级或卸载 `.deb` 时被拦截中止 | 安装脚本会先检测机械臂是否空闲。请先通过当前控制页面或控制程序结束动作，确认机械臂停稳后，可运行 `sudo mantis-commission check-idle` 确认返回 `Gateway confirmed IDLE`，再重新运行 `apt` |
 
 ### 5.3 联系技术支持时导出诊断信息
 
@@ -328,7 +353,7 @@ Windows 会使用“路由表”决定数据应从哪个网络接口发出，可
    Get-NetAdapter | Where-Object Status -eq "Up"
    ```
 
-3. 确认机器狗 Wi-Fi 对应的接口名称（下例使用 `Wi-Fi`；若电脑显示为 `WLAN` 或其他名称，请替换为实际名称）。
+3. 确认机器狗 Wi-Fi 对应的接口名称。下例使用 `Wi-Fi`，若电脑显示为 `WLAN` 或其他名称，请替换为实际名称。
 4. 添加一条只针对 `192.168.1.103` 的临时路由：
 
    ```powershell
@@ -368,56 +393,118 @@ ssh ysc@192.168.1.103
 
 ## 附录 B：硬件配置与多同型设备绑定
 
-> **注意**：`mantis-commission configure` 会直接覆盖整机硬件配置，参数错误将导致夹爪、运动学或相机异常。标准出厂整机安装 `.deb` 后默认配置即已生效，无需运行本节命令；仅在确认了解各项参数含义并符合以下条件时操作，如有不确定请勿执行，先联系技术支持确认。
+> **注意**：`mantis-commission configure` 会直接覆盖整机硬件与运行标识配置，参数错误将导致夹爪、运动学或相机异常。标准出厂整机安装 `.deb` 后默认配置即已生效，无需运行本节命令；仅在确认了解各项参数含义并符合以下条件时操作，如有不确定请勿执行，先联系技术支持确认。
 
 适用场景：
 
-1. **特定硬件配置**：采用 `140 mm` 第三连杆、`legacy_gripper` 夹爪或 Intel RealSense D405 腕部深度相机（`realsense_d405`）的机型。
-2. **多台同型设备识别冲突**：控制主机额外接入了多台同芯片 USB 串口设备或同型号奥比中光相机，导致 `sudo mantis-commission check-hardware` 提示设备不唯一（Lite3 自带的前部 D435 与腕部奥比中光分属不同型号，无需手动绑定）。
+1. **特定硬件配置**：采用 `140 mm` 第三连杆或 `legacy_gripper` 夹爪的机型。当前 `1.1.0` 标准安装包仅内置奥比中光 `orbbec_astra_stereo_s_u3` 相机插件，Intel RealSense D405 支持将在后续版本更新。
+2. **多台同型设备识别冲突**：控制主机额外接入了多台同芯片 USB 串口设备或同型号奥比中光相机，导致 `sudo mantis-commission check-hardware` 提示设备不唯一。Lite3 自带的前部 D435 与腕部奥比中光分属不同型号，无需手动绑定。
+3. **开机归位、碳管微调或多机部署**：需要关闭上电自动展开至 `ready` 姿态、调整第三连杆碳管插入量补偿、切换视频编码器，或在同一局域网部署多台机械臂时指定独立实例名与 `ROS_DOMAIN_ID`。
 
 ### 配置步骤
 
-1. 运行只读扫描命令查看当前串口路径与相机序列号：
+1. 先查看当前已生效的硬件配置与运行标识，再扫描串口路径与相机序列号（均只读）：
 
    ```bash
+   sudo mantis-commission status
+   cat /etc/tnca-mantis/hardware.yaml
    sudo mantis-commission discover
    ```
 
-2. 对照下表核对实际硬件参数后执行配置（`--apply` 会保存配置并自动重启服务生效）：
+2. 对照下表核对**完整参数**后执行 `configure`。
+
+   > **配置说明**：`mantis-commission configure` 会按本次传入的参数重新生成 `/etc/tnca-mantis/hardware.yaml`。除必填的 `--link3`、`--gripper`、`--camera` 外，未传 `--link3-insertion-mm` 时取默认值 `0.0`，未传 `--startup-ready-pose` 时取默认值 `enabled`（`--instance-id` 与 `--domain-id` 未传时沿用现有值）。因此每次修改都请将步骤 1 查到的插入量与开机姿态一并传入。加 `--apply` 会在空闲检查通过后自动重启服务使配置生效；若服务均已停止，不加 `--apply` 也会直接写入配置文件。
 
    | 参数 | 可选值 | 说明 |
    | --- | --- | --- |
-   | `--link3` | `200` / `140` | 第三连杆长度（mm），标配为 `200` |
-   | `--gripper` | `gripper_a` / `legacy_gripper` | 夹爪型号，标配 Gripper-A 为 `gripper_a` |
-   | `--camera` | `orbbec_astra_stereo_s_u3` / `realsense_d405` | 腕部深度相机型号，标配奥比中光为 `orbbec_astra_stereo_s_u3` |
+   | `--link3` | `200` / `140` | 必填；第三连杆名义长度（mm），标配为 `200` |
+   | `--gripper` | `gripper_a` / `legacy_gripper` | 必填；夹爪型号，标配 Gripper-A 为 `gripper_a` |
+   | `--camera` | `orbbec_astra_stereo_s_u3` | 必填；腕部深度相机型号，当前 `1.1.0` 安装包仅内置奥比中光插件，`realsense_d405` 将在后续版本支持 |
+   | `--link3-insertion-mm` | 浮点数（mm，默认 `0.0`） | 单机第三连杆碳管插入量补偿（有效长度 = `link3 - link3_insertion_mm`）；已标定非零值时每次须显式传回 |
    | `--serial` | 串口路径（如 `/dev/serial/by-id/...`） | 可选；多串口冲突时填写，传入 `""` 恢复自动识别 |
-   | `--camera-serial` | 相机序列号 | 切换相机型号或多台同型相机冲突时填写，传入 `""` 恢复自动识别 |
+   | `--camera-serial` | 相机序列号 | 可选；多台同型相机冲突时填写，传入 `""` 恢复自动识别 |
+   | `--startup-ready-pose` | `enabled` / `disabled`（默认 `enabled`） | 是否允许开机初始化后自动展开至 `ready` 姿态，狭小空间或顶部有遮挡时可设为 `disabled`；已设为 `disabled` 时每次须显式传回 |
+   | `--encoder` | `x264` / `jetson` | 可选；视频 H.264 编码后端。首次安装时若系统同时具备 `/etc/nv_tegra_release` 与 `/dev/nvhost-msenc` 则默认选 `jetson`，否则选 `x264` |
+   | `--instance-id` | 符合 `[a-z][a-z0-9_]{0,31}`（默认 `mantis`） | 可选；多台机械臂同网运行时指定独立实例前缀，请通过本命令统一修改，勿仅手改 `runtime.env` |
+   | `--domain-id` | `0`–`232` 整数（默认 `42`） | 可选；多台机械臂同网运行或隔离网络时修改 `ROS_DOMAIN_ID` |
 
    ```bash
    sudo mantis-commission configure \
      --link3 <200|140> \
+     --link3-insertion-mm <当前插入量，如 0.0> \
      --gripper <gripper_a|legacy_gripper> \
-     --camera <orbbec_astra_stereo_s_u3|realsense_d405> \
+     --camera orbbec_astra_stereo_s_u3 \
+     --startup-ready-pose <enabled|disabled> \
      [--serial "<串口路径>"] \
      [--camera-serial "<相机序列号>"] \
+     [--encoder <x264|jetson>] \
+     [--instance-id <实例名>] \
+     [--domain-id <0-232>] \
      --apply
    ```
 
-   > 按实际硬件替换尖括号内的取值（中括号内为可选参数）。切换相机型号或拆装相机支架后，需同步核验手眼标定。
+   例如，在标配整机（`link3_insertion_mm` 为 `0.0`）上关闭“开机自动展开至 `ready` 姿态”：
+
+   ```bash
+   sudo mantis-commission configure \
+     --link3 200 --link3-insertion-mm 0.0 \
+     --gripper gripper_a --camera orbbec_astra_stereo_s_u3 \
+     --startup-ready-pose disabled --apply
+   ```
+
+   > 按步骤 1 读到的实际硬件与标定值替换尖括号内参数（中括号内为按需传入项）。拆装相机支架后，需同步核验手眼标定。
 
 ---
 
-## 附录 C：开源仓库与扩展接口概览
+## 附录 C：网页、视频与点选抓取进阶配置
 
-除开箱即用的网页控制界面外，Lite3-XH Mantis 从应用层到底层固件共开放了四个层级的接口，底层三件套均以 `AGPL-3.0-or-later` 协议开源，可按集成需求选用：
+> **注意**：以下配置项均有合理的出厂默认值，正常开箱使用无需修改。仅在确实遇到端口冲突、Wi-Fi 视频卡顿、跨网段访问黑屏或需要微调点选抓取偏移时按需调整；修改前建议运行 `sudo mantis-commission check-idle` 确认机械臂处于空闲状态，如不确定请直接跳过或先联系技术支持确认。
+
+### C.1 点选抓取 TCP 偏移与抓取速度微调
+
+原厂网页的点选抓取默认读取 `/opt/tnca-mantis/ros/humble/share/mantis_control_gateway/config/grasp_profiles.yaml` 中的 `strategy` 参数：
+
+| 配置项 | 出厂默认值 | 说明与调整建议 |
+| --- | --- | --- |
+| `strategy.grasp_point_offset_tcp` | `[0.0, 0.0, 0.0]` | 夹爪实际抓取点相对默认 TCP 原点的三维偏移（单位 `m`，在夹爪 TCP 坐标系下表达）；更换不同厚度指垫、适应特定外形物品或补偿轻微装配误差时可按厘米/毫米级微调（例如 `0.01` 表示 `1 cm`） |
+| `strategy.pregrasp_offset` | `[0.0, 0.0, 0.0]` | 预抓取接近点偏移（单位 `m`，在基坐标系下表达）；偏移长度大于 `0.1 mm` 时生效，机械臂先移动至“目标点 + 偏移”预抓取位，再前往目标点抓取，完成后退回预抓取位 |
+| `strategy.speed_scale` | `0.6` | 点选抓取中臂部轨迹规划的速度比例（夹爪开合固定按 `0.8 rad/s` 执行）；调试偏移或需要更低速稳妥抓取时可适当调小（如 `0.3`–`0.4`） |
+
+修改保存后执行以下命令生效：
+
+```bash
+sudo systemctl restart mantis-control-gateway.service
+```
+
+> **升级提醒**：`grasp_profiles.yaml` 当前位于 `/opt/tnca-mantis/` 软件包安装目录内，后续通过 `apt` 升级或重装 `tnca-mantis` `.deb` 包时会恢复出厂默认值。修改后请自行记录或备份调整后的数值，升级后按需重新填入。
+
+### C.2 网页端口、视频画质、跨网段穿透与主机保护阈值
+
+以下配置文件均位于 `/etc/tnca-mantis/` 目录，升级 `.deb` 包时会保留修改：
+
+| 常见需求 | 配置文件 | 配置项 | 出厂默认值 | 说明与调整建议 | 生效命令 |
+| --- | --- | --- | --- | --- | --- |
+| 修改网页端口（`8080` 被占用） | `/etc/tnca-mantis/services.yaml` | `web_listen` | `"0.0.0.0:8080"` | 改为其他未占用端口（如 `"0.0.0.0:8088"`） | `sudo systemctl restart mantis-web.service` |
+| 跨网段 / VPN 观看网页视频 | `/etc/tnca-mantis/services.yaml` | `web_ice_servers`<br>`video_bind_address`<br>`video_stun_server`<br>`video_turn_server` | `[]`<br>`""`<br>`""`<br>`""` | 分别为浏览器侧与设备侧配置 WebRTC 穿透地址；留空时面向同局域网自动枚举网卡 | 改 `web_ice_servers` 重启 `mantis-web.service`；改 `video_*` 重启 `mantis-video-gateway.service` |
+| 调整视频码率（Wi-Fi 卡顿降码率） | `/etc/tnca-mantis/vision.yaml` | `encoder.bitrate` | `2000000` | H.264 目标码率（bit/s，默认约 `2 Mbps`）；无线带宽受限时可适当调低（如 `1000000`） | `sudo systemctl restart mantis-vision.service` |
+| 切换深度图显示色彩 | `/etc/tnca-mantis/vision.yaml` | `encoder.pseudocolor` | `true` | `true` 为伪彩显示，`false` 为灰度显示 | `sudo systemctl restart mantis-vision.service` |
+| 启用主机层温压流与跟随误差保护 | `/etc/tnca-mantis/hardwared.yaml` | `max_temperature_c`<br>`max_motor_current_a`<br>`min_supply_voltage_v`<br>`max_supply_voltage_v`<br>`max_tracking_error_rad` | `0`（关闭） | 主机层可选保护阈值（`0` 为关闭）；允许填写范围：温度 `0–150 °C`、电流 `0–20 A`、最低/最高电压 `0–60 V`（启用最高电压时须满足 `min <= max`）、跟随误差 `0–6.3 rad`，超界会导致配置无法加载 | `sudo systemctl restart tnca-mantis.target` |
+
+> 涉及自定义前端反向代理（`web_public_origin`）、ROS 2 相机原始图像/点云开关（`adapter.debug_images`）及产品 gRPC 监听（`gateway_tcp_address`）等集成开发配置，请参阅 [Mantis机械臂二次开发说明.md](Mantis机械臂二次开发说明.md) 附录 B。
+
+---
+
+## 附录 D：开源仓库与扩展接口概览
+
+除开箱即用的网页控制界面外，Lite3-XH Mantis 从上层接口到底层固件共开放了四个层级的接口，其中 `mantis-ros2`、`mantis-sdk` 与 `mantis-firmware` 均以 `AGPL-3.0-or-later` 协议开源，可按集成需求选用：
 
 | 接口层级 | 对应入口 / 开源仓库 | 主要提供内容 | 典型使用场景 |
 | --- | --- | --- | --- |
-| **HTTP / WebSocket API** | 本机 `http://<主机IP>:8080/api/v1` | 状态查询（`/system/state`）、位姿/轨迹/抓取/夹爪任务提交与取消（`/tasks/*`）、像素三维定位（`/vision/locate-pixel`）、全局停止（`/stop`）及 `/ws` 实时状态流与点动控制 | Python / 移动端 / 第三方调度系统快速集成，无需部署 ROS |
-| **ROS 2 控制栈** | [TNCA-Robotics/mantis-ros2](https://github.com/TNCA-Robotics/mantis-ros2)<br>本机调试：`mantis-humble` | URDF/Xacro 机械臂模型、`ros2_control` 硬件接口、解析逆解（IK）插件、MoveIt 2 与 MoveIt Servo 配置；整机默认运行在 `ROS_DOMAIN_ID=42` | 接入 ROS 2 Humble / MoveIt 2、二次定制运动规划、传感器与末端模型 |
-| **C++ SDK 与串口守护** | [TNCA-Robotics/mantis-sdk](https://github.com/TNCA-Robotics/mantis-sdk) | 串口守护进程 `mantis-hardwared`（`hardware.sock` IPC）、C++ 设备客户端库 `libmantis_device`、命令行诊断工具 `mantisctl` 与解析运动学库 `libmantis_kinematics` | 不依赖 ROS 的轻量级 C++ 集成、关节级直控与底层硬件监控 |
-| **驱动板固件与串口协议** | [TNCA-Robotics/mantis-firmware](https://github.com/TNCA-Robotics/mantis-firmware) | ESP32 底层控制固件、JSON-v1 串口/HTTP 协议规范（115200 8N1）与 Linux 离线刷写包 | 驱动板固件独立升级、串口协议直连调试与底层功能定制 |
+| **HTTP / WebSocket API** | 本机 `http://<主机IP>:8080/api/v1` | 状态查询（`/system/state`）、位姿/轨迹/抓取/夹爪任务提交与取消（`/tasks/*`）、像素三维定位（`/vision/locate-pixel`）、停止控制（`/stop`）及 `/ws` 实时状态流与点动控制 | Python / 移动端 / 第三方调度系统快速集成，无需部署 ROS |
+| **ROS 2 控制栈** | [mantis-ros2](https://github.com/TNCA-Robotics/mantis-ros2)<br>本机调试：`mantis-humble` | URDF/Xacro 机械臂模型、`ros2_control` 硬件接口、解析逆解（IK）插件、MoveIt 2 与 MoveIt Servo 配置；整机默认运行在 `ROS_DOMAIN_ID=42` | 接入 ROS 2 Humble / MoveIt 2、二次定制运动规划、传感器与末端模型 |
+| **C++ SDK 与串口守护** | [mantis-sdk](https://github.com/TNCA-Robotics/mantis-sdk) | 串口守护进程 `mantis-hardwared`（`hardware.sock` IPC）、C++ 设备客户端库 `libmantis_device`、命令行诊断工具 `mantisctl` 与解析运动学库 `libmantis_kinematics` | 不依赖 ROS 的轻量级 C++ 集成、关节级直控与底层硬件监控 |
+| **驱动板固件与串口协议** | [mantis-firmware](https://github.com/TNCA-Robotics/mantis-firmware) | ESP32 底层控制固件、JSON-v1 串口/HTTP 协议规范（115200 8N1）与 Linux 离线刷写包 | 驱动板固件独立升级、串口协议直连调试与底层功能定制 |
 
-- **本机随包附带资料**：安装 `.deb` 后，`/opt/tnca-mantis/share/release/` 目录内直接提供组件清单（`components.txt`）、开源源码归档（`mantis-public-source-1.1.0.tar.xz`）及设备 IPC 与产品控制 gRPC 的 `.proto` 接口定义（`interfaces/`）。
+- **本机随包附带资料**：在已安装 `tnca-mantis` 的主机上，`/opt/tnca-mantis/share/release/` 目录内直接提供组件清单（`components.txt`）、开源源码归档（`mantis-public-source-<版本号>.tar.xz`）及设备 IPC 与产品控制 gRPC 的 `.proto` 接口定义（`interfaces/`）。
 - **免环境干扰查看 ROS 2 话题**：在终端中使用 `mantis-humble ros2 node list` 或 `mantis-humble ros2 topic list` 可直接查看内部 ROS 2 节点与话题，不修改宿主机 ROS 环境。
 - 完整的接口字段说明、调用顺序与示例代码，请参阅 [Mantis机械臂二次开发说明.md](Mantis机械臂二次开发说明.md)。
