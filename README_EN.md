@@ -17,13 +17,13 @@ For first-time unboxing and setup, follow the resources below in order:
 | Step / Resource | Scope & Contents | Link |
 | --- | --- | --- |
 | **1. Assembly Guide** | Mechanical mounting and wiring by robot dog model | [Lite3 Explore](docs/en/Mantis-Arm-Assembly-Guide-Lite3-Explore.md)<br>[Lite3 Pro](docs/en/Mantis-Arm-Assembly-Guide-Lite3-Pro.md)<br>[Lite3 LiDAR](docs/en/Mantis-Arm-Assembly-Guide-Lite3-LiDAR.md) |
-| **2. Host Software Package** | Download `tnca-mantis_1.1.0-ubuntu20.04_arm64.deb` and `.sha256` checksum | [Releases](https://github.com/TNCA-Robotics/mantis-release/releases) |
+| **2. Host Software Package** | Download `tnca-mantis_1.2.0-ubuntu20.04_arm64.deb` and `.sha256` checksum | [Releases](https://github.com/TNCA-Robotics/mantis-release/releases) |
 | **3. Software Installation & User Guide** | Complete illustrated guide: package transfer, Lite3 Wi-Fi and SSH login, verification, one-click grasping, manual control, and troubleshooting | [Mantis-Arm-Software-Installation-and-User-Guide.md](docs/en/Mantis-Arm-Software-Installation-and-User-Guide.md) |
 | **4. Developer Guide (Optional)** | Integration guide for HTTP/WebSocket, custom web frontends, ROS 2, C++ SDK, and serial protocols | [Mantis-Arm-Developer-Guide.md](docs/en/Mantis-Arm-Developer-Guide.md) |
 
 > **Firmware Upgrade Notice**
 >
-> Installing or upgrading the host `.deb` package from this repository **does not modify the firmware on the robotic arm driver board**. To upgrade or re-flash the driver board firmware, download the matching offline firmware package from [mantis-firmware Releases](https://github.com/TNCA-Robotics/mantis-firmware/releases) and flash it separately according to its bundled instructions. Host software `v1.1.0` requires firmware **`v1.1.0`**.
+> Installing or upgrading the host `.deb` package from this repository **does not modify the firmware on the robotic arm driver board**. To upgrade or re-flash the driver board firmware, download the matching offline firmware package from [mantis-firmware Releases](https://github.com/TNCA-Robotics/mantis-firmware/releases) and flash it separately according to its bundled instructions. Host software `v1.2.0` requires firmware **`v1.2.0`**.
 
 ---
 
@@ -31,7 +31,7 @@ For first-time unboxing and setup, follow the resources below in order:
 
 - **Supported OS**: Ubuntu 20.04 (ARM64)
 - **Verified Hosts**: DEEP Robotics Lite3 host computer (Pro / LiDAR), NVIDIA Jetson Orin NX / Xavier NX
-- **Current Package**: `tnca-mantis_1.1.0-ubuntu20.04_arm64.deb`
+- **Current Package**: `tnca-mantis_1.2.0-ubuntu20.04_arm64.deb`
 - **Factory Default Settings** (applied automatically on first install):
   - Link 3 length: `200 mm` (optional: `140 mm`)
   - End-effector gripper: `gripper_a`
@@ -72,7 +72,7 @@ Upgrading preserves existing configuration files under `/etc/tnca-mantis/` and r
 sudo apt install ./tnca-mantis_<NEW_VERSION>_arm64.deb
 
 # Reinstall the same version
-sudo apt install --reinstall ./tnca-mantis_1.1.0-ubuntu20.04_arm64.deb
+sudo apt install --reinstall ./tnca-mantis_1.2.0-ubuntu20.04_arm64.deb
 ```
 
 ### Uninstalling
@@ -90,9 +90,9 @@ sudo apt purge tnca-mantis
 ## Troubleshooting
 
 - **The arm is connected to the host but reports a fault (e.g., `HARDWARE_FAULT` / `firmware startup fault`) and cannot be controlled.**
-  - Confirm that the **12V power cable** is firmly plugged in, the driver board power slide switch is slid right to **`ON`**, and no bus or servo fault persists, then **power off Lite3 completely and power it back on** to recover.
-  - If using an independently powered external host computer, unplug the USB control cable so the driver board powers down completely, turn on Lite3 12V power first, then reconnect the USB cable.
-  - Cause: Missing 12V servo power or a bus/servo fault during power-on self-test latches a startup fault until the issue is resolved and power is cycled.
+  - Confirm that the **12V power cable** is firmly plugged in, the driver board power slide switch is slid right to **`ON`**, and no bus or servo fault persists; clear obstacles around the arm, then run `/opt/tnca-mantis/bin/mantisctl reboot` (or call `POST /api/v1/device/reboot`) for a controlled soft reboot, or **power off Lite3 completely and power it back on** to recover.
+  - If using an independently powered external host computer, you can also unplug the USB control cable so the driver board powers down completely, turn on Lite3 12V power first, then reconnect the USB cable.
+  - Cause: A 12V wait timeout (`wait 12v`), runtime 12V power loss (`power lost`), or a bus/servo fault latches a fault state until resolved and recovered via soft reboot or power cycle.
 - **Upgrade or uninstall is blocked because the arm is busy.**
   - To avoid interrupting active motion, the package script checks that the arm is idle first. End active motion through the active control page or program, confirm the arm is stationary, verify `sudo mantis-commission check-idle` returns `Gateway confirmed IDLE`, and then run `apt`.
 - **Multiple identical USB serial devices or cameras are connected and cause auto-discovery conflicts.**

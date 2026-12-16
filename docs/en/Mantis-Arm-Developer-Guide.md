@@ -4,7 +4,7 @@
 | --- | --- |
 | Product Model | Lite3-XH Mantis Robotic Arm |
 | Supported Platforms | DEEP Robotics Lite3 (Explore / Pro / LiDAR), NVIDIA Jetson Orin NX / Xavier NX (Ubuntu 20.04 ARM64) |
-| Software Version | `tnca-mantis` `v1.1.0` (matching driver board firmware `v1.1.0`) |
+| Software Version | `tnca-mantis` `v1.2.0` (matching driver board firmware `v1.2.0`) |
 | Purpose | Reference for integration and application developers covering system programming APIs, custom web frontend integration, ROS 2 telemetry and camera access, and low-level open-source stack takeover |
 
 This guide documents **application and low-level development for the Lite3-XH Mantis Robotic Arm**:
@@ -70,7 +70,7 @@ Lite3-XH Mantis supports the following integration levels depending on project n
      | `mantis_gripper_joint` | Gripper opening | `[0, 2.15]` (Gripper-A)<br>`[0, 1.5]` (`legacy_gripper`) | Closed at `0`; larger values open |
 
    - All positions are in **meters (m)**, angles and joint displacements in **radians (rad)**, and `speed_scale` in `(0, 1]`.
-   - The arm has **3 degrees of freedom**. When calling `POST /tasks/pose`, `orientation` must be a unit quaternion, and the planner constrains both position and orientation within their tolerances. Because a 3-DOF arm cannot reach arbitrary 3D orientations, obtain paired target positions and quaternions from a reachable configuration (such as `/mantis/compute_fk` or the `mantis_tcp` TF), or use `POST /tasks/trajectory` directly when commanding the three arm joints. For full URDF/Xacro structure and simulation export, see [Section 5.3](#offline-urdf-and-xacro-reuse-mantis_description).
+   - The arm has **3 degrees of freedom**. When calling `POST /tasks/pose`, `orientation` is optional: omitting it constrains only end-effector position, making it convenient for direct 3-DOF Cartesian positioning; when `orientation` is supplied, it must be a unit quaternion with a positive `orientation_tolerance_rad`, and should be obtained from a known reachable configuration (such as `/mantis/compute_fk` or the `mantis_tcp` TF). To command the three arm joints directly, use `POST /tasks/trajectory` or the preset pose endpoint (`POST /tasks/named-pose`). For full URDF/Xacro structure and simulation export, see [Section 5.3](#offline-urdf-and-xacro-reuse-mantis_description).
 3. **Exclusive Control and State Machine**:
    - State reads support concurrent clients, whereas motion control enforces a **single active control activity**.
    - System state is reported jointly by `readiness` (`STARTING` / `READY` / `NOT_READY`) and `activity` (`IDLE` / `MANUAL` / `AUTO` / `MAINTENANCE`). While another client is jogging, running an automatic task, or holding a maintenance session, new motion requests return `BUSY`.
@@ -237,7 +237,7 @@ if __name__ == "__main__":
     asyncio.run(main())
 ```
 
-> To plan an end-effector `tcp` Cartesian pose (`POST /tasks/pose`), `orientation` must supply a reachable unit quaternion; see [Section 2.3](#post-taskspose-end-effector-pose-task) for schema and reachability details.
+> To plan an end-effector `tcp` Cartesian pose (`POST /tasks/pose`), omit `orientation` for position-only planning, or supply a reachable unit quaternion to constrain orientation as well; see [Section 2.3](#post-taskspose-end-effector-pose-task) for schema and reachability details.
 
 ### 2.2 Control HTTP Endpoints Overview
 
@@ -247,8 +247,9 @@ All routes share the base URL `http://<host-ip>:8080/api/v1`. Except where marke
 | --- | --- | --- | --- |
 | `GET /control/status` | Not required | `200` | Query web-to-control backend connectivity, `boot_id`, and error status |
 | `GET /system/state` | Not required | `200` | Fetch the full state snapshot: readiness, activity, measured joints, capabilities, faults, frames, vision, and hardware status |
-| `GET /capabilities` | Not required | `200` | Returns `{boot_id, version, capabilities}` with 7 product control/localization capabilities (`jog`, `jog_gripper`, `execute_pose`, `execute_trajectory`, `execute_gripper`, `locate_pixel`, `execute_grasp`) plus 2 placeholder video entries; check `/video/status` for video availability |
-| `POST /tasks/pose` | Required | `202` | Plan and execute an end-effector `tcp` pose task |
+| `GET /capabilities` | Not required | `200` | Returns `{boot_id, version, capabilities}` with 8 product control/localization capabilities (`jog`, `jog_gripper`, `execute_pose`, `execute_named_pose`, `execute_trajectory`, `execute_gripper`, `locate_pixel`, `execute_grasp`) plus 2 placeholder video entries; check `/video/status` for video availability |
+| `POST /tasks/pose` | Required | `202` | Plan and execute an end-effector `tcp` position or pose task (`orientation` optional) |
+| `POST /tasks/named-pose` | Required | `202` | Execute a configured named safe pose task (e.g., `ready`, `stow`) |
 | `POST /tasks/trajectory` | Required | `202` | Execute a timed 3-joint arm trajectory task |
 | `POST /tasks/gripper` | Required | `202` | Execute an absolute gripper position task (rad) |
 | `POST /tasks/grasp` | Required | `202` | Execute a click-to-grasp task targeting a specific video frame pixel (see [Section 3.3](#33-click-to-locate-3d-localization-and-grasp-confirmation-flow)) |
@@ -256,6 +257,7 @@ All routes share the base URL `http://<host-ip>:8080/api/v1`. Except where marke
 | `POST /tasks/{id}/cancel` | Required | `200` | Cancel the specified task and await stop confirmation; body requires `{"request_id": "..."}` |
 | `POST /vision/locate-pixel` | Required | `200` | Perform same-frame 3D pixel localization and grasp reachability preview (see [Section 3.3](#33-click-to-locate-3d-localization-and-grasp-confirmation-flow)) |
 | `POST /stop` | Required | `200` | Software-stop the active operation; HTTP supports `scope` values `"AUTO"`, `"MAINTENANCE"`, and `"GLOBAL"` |
+| `POST /device/reboot` | Required | `200` | Trigger a controlled soft reboot of the arm controller while idle/stationary or fault-latched (firmware `T600`) |
 | `POST /maintenance/begin` | Required | `200` | Acquire a product maintenance session while `IDLE` and stationary; returns `session_id` |
 | `POST /maintenance/end` | Required | `200` | Release the active product maintenance session using its `session_id` |
 
@@ -283,6 +285,7 @@ All routes share the base URL `http://<host-ip>:8080/api/v1`. Except where marke
   "stopping": false,
   "control_transition": false,
   "grasp_strategy_id": "point_grasp_v1",
+  "preset_poses": ["ready", "stow"],
   "active_stream_id": "",
   "maintenance_session_id": "",
   "frames": {
@@ -303,7 +306,7 @@ All routes share the base URL `http://<host-ip>:8080/api/v1`. Except where marke
     "joints": [
       { "name": "mantis_joint_1", "position_valid": true, "position": 0.0, "velocity_valid": true, "velocity": 0.0 },
       { "name": "mantis_joint_2", "position_valid": true, "position": 0.0, "velocity_valid": true, "velocity": 0.0 },
-      { "name": "mantis_joint_3", "position_valid": true, "position": 2.618, "velocity_valid": true, "velocity": 0.0 },
+      { "name": "mantis_joint_3", "position_valid": true, "position": 2.356, "velocity_valid": true, "velocity": 0.0 },
       { "name": "mantis_gripper_joint", "position_valid": true, "position": 0.0, "velocity_valid": true, "velocity": 0.0 }
     ]
   },
@@ -322,7 +325,14 @@ All routes share the base URL `http://<host-ip>:8080/api/v1`. Except where marke
     "sample_number": "1024",
     "device_phase": 6,
     "device_mode": 1,
-    "hold_confirmed": false
+    "hold_confirmed": false,
+    "firmware_startup": 2,
+    "firmware_phase": "ready",
+    "firmware_fault": "none",
+    "firmware_fault_servo": 0,
+    "power_ok": true,
+    "voltage_v": 12.2,
+    "reboot_supported": true
   },
   "vision": {
     "available": true,
@@ -379,7 +389,7 @@ All routes share the base URL `http://<host-ip>:8080/api/v1`. Except where marke
 }
 ```
 
-> A newly accepted task initially returns `status: "ACCEPTED"` and `step: "VALIDATE_TARGET"`. Subsequent `GET /api/v1/tasks/{id}` queries or idempotent replays report `RUNNING` and then a terminal status. When a response also carries an updated system snapshot, `"state": { ... }` is attached at the top level. `POST /api/v1/tasks/{id}/cancel` requires `{"request_id": "..."}` and returns the updated task object.
+> A newly accepted task initially returns `status: "ACCEPTED"` and `step: "VALIDATE_TARGET"`, with `kind` set to `"POSE"`, `"TRAJECTORY"`, `"GRASP"`, `"GRIPPER"`, or `"NAMED_POSE"`. Subsequent `GET /api/v1/tasks/{id}` queries or idempotent replays report `RUNNING` and then a terminal status. When a response also carries an updated system snapshot, `"state": { ... }` is attached at the top level. `POST /api/v1/tasks/{id}/cancel` requires `{"request_id": "..."}` and returns the updated task object.
 
 **4. Error Response Bodies (Control vs. Video Endpoints):**
 
@@ -426,8 +436,8 @@ All routes share the base URL `http://<host-ip>:8080/api/v1`. Except where marke
 ```
 
 - `target` accepts both flat (`target.position` / `target.orientation`) and nested (`target.pose.position` / `target.pose.orientation`) layouts.
-- **`orientation` must be a unit quaternion**, satisfying $|x^2 + y^2 + z^2 + w^2 - 1| \le 10^{-3}$.
-- **3-DOF Orientation Reachability**: Both `position_tolerance_m` and `orientation_tolerance_rad` are enforced simultaneously on `mantis_tcp`. The sample coordinates and quaternion above correspond to forward kinematics at joint angles `[0, 0, π/2]` on the standard `200 mm` Link 3 configuration (`0.0` insertion, `gripper_a`). In practice, obtain paired positions and quaternions from `/mantis/compute_fk` or a single `mantis_base_link → mantis_tcp` TF lookup, or use `POST /tasks/trajectory` when controlling the three arm joints directly.
+- **`orientation` is optional**: Omitting `orientation` or setting it to `null` performs **position-only planning**, in which case `orientation_tolerance_rad` may also be omitted (default `0`), suited for direct 3-DOF positioning by `(x, y, z)`. When `orientation` is provided, it must be a unit quaternion satisfying $|x^2 + y^2 + z^2 + w^2 - 1| \le 10^{-3}$ with `orientation_tolerance_rad > 0`.
+- **3-DOF Orientation Reachability**: When `orientation` is explicitly supplied, both `position_tolerance_m` and `orientation_tolerance_rad` are enforced simultaneously on `mantis_tcp`. The sample coordinates and quaternion above correspond to forward kinematics at joint angles `[0, 0, π/2]` on the standard `200 mm` Link 3 configuration (`0.0` insertion, `gripper_a`). When constraining orientation, obtain paired positions and quaternions from `/mantis/compute_fk` or a single `mantis_base_link → mantis_tcp` TF lookup; otherwise simply omit `orientation`.
 
 #### `POST /tasks/trajectory` (Joint Trajectory Task)
 
@@ -462,6 +472,40 @@ All routes share the base URL `http://<host-ip>:8080/api/v1`. Except where marke
   "timeout_ms": 10000
 }
 ```
+
+#### `POST /tasks/named-pose` (Preset Named Pose Task)
+
+```json
+{
+  "request_id": "named-001",
+  "pose_name": "stow",
+  "speed_scale": 0.35,
+  "timeout_ms": 30000
+}
+```
+
+- `pose_name` must appear in the `preset_poses` list returned by `GET /api/v1/system/state`; defaults include `"ready"` and `"stow"`, whose joint angles are configured by `ready_pose` and `stow_pose` in `/etc/tnca-mantis/hardware.yaml`.
+- Both `speed_scale` and `timeout_ms` are optional: `speed_scale` defaults to `0` (in which case the gateway executes at `0.35`), and `timeout_ms` defaults to `30000`.
+
+#### `POST /device/reboot` (Controlled Soft Reboot)
+
+```json
+// Request body (reason is optional)
+{
+  "request_id": "reboot-001",
+  "reason": "recover_after_power_restore"
+}
+
+// Response body (HTTP 200)
+{
+  "accepted": true,
+  "firmware_json": "{\"restarting\":true,\"T\":600,\"ok\":true,\"code\":\"OK\"}",
+  "state": { "readiness": "NOT_READY", "activity": "IDLE" },
+  "error": null
+}
+```
+
+- Remotely soft-reboots the arm driver board after resolving a 12V power interruption, power-wait timeout, or bus fault without power-cycling the entire robot. Accepted only when the system is `IDLE` or hardware-faulted; returns `409 BUSY` while a task, jog, or motion is active. After acceptance, the controller automatically homes and the backend re-handshakes to restore readiness—confirm the workspace around the arm is clear before calling.
 
 #### `POST /stop` (Software Stop)
 
@@ -1004,11 +1048,11 @@ async function startClickableVideo(track, videoEl, connectionId, onPick) {
   "calibration_hash": "a1b2c3d4",
   "executable": true,
   "valid_for_ms": 59850,
-  "reason": "Passed reachability and gripper collision checks; use localization snapshot for planning within validity window"
+  "reason": "Passed reachability and joint limit preview checks; use localization snapshot for planning within validity window"
 }
 ```
 
-- Field notes: `point.point` gives metric coordinates in `mantis_base_link`; `depth_m` is optical depth; `valid_fraction` and `spread_m` report 3×3 neighborhood validity and depth spread. In `1.1.0`, `executable: true` indicates that the target passed inverse-kinematics reachability and joint-limit preview checks, and does not verify collisions along the gripper opening/closing path. `valid_for_ms` is the **remaining lifetime from frame capture** (`60000 ms` minus elapsed milliseconds); drive UI countdowns directly from this returned value. `reason` carries the server's status explanation.
+- Field notes: `point.point` gives metric coordinates in `mantis_base_link`; `depth_m` is optical depth; `valid_fraction` and `spread_m` report 3×3 neighborhood validity and depth spread. In `1.2.0`, `executable: true` indicates that the target passed inverse-kinematics reachability and joint-limit preview checks, and does not verify collisions along the gripper opening/closing path. `valid_for_ms` is the **remaining lifetime from frame capture** (`60000 ms` minus elapsed milliseconds); drive UI countdowns directly from this returned value. `reason` carries the server's status explanation.
 
 5. **Call `POST /api/v1/tasks/grasp` to Submit the Grasp Task**:
 
@@ -1022,13 +1066,18 @@ async function startClickableVideo(track, videoEl, connectionId, onPick) {
   "v": 240,
   "calibration_hash": "<same frame calibration_hash>",
   "grasp_point_offset_tcp": { "x": 0.0, "y": 0.0, "z": 0.0 },
+  "pregrasp_offset": { "x": 0.0, "y": 0.0, "z": 0.0 },
+  "return_mode": "ready",
   "strategy_id": "point_grasp_v1",
   "timeout_ms": 60000
 }
 ```
 
 - Read `strategy_id` from `system_state.grasp_strategy_id`. To reuse the cached localization snapshot from `locate-pixel`, keep `vision_boot_id`, `frame_sequence`, `track`, `u`, `v`, `calibration_hash`, and `grasp_point_offset_tcp` (including whether it is omitted) identical to the preview request; otherwise execution attempts fresh localization by frame sequence.
-- Acceptance returns `HTTP 202` with `task_id`. Full multi-stage trajectory planning runs after submission, with progress reported via `/tasks/{id}` and WS `task` events. After grasping, the arm retreats to its starting posture by default; when `pregrasp_offset` in `grasp_profiles.yaml` has a norm greater than `0.1 mm`, it retreats to the pre-grasp pose instead.
+- `pregrasp_offset`, `return_mode`, and `return_joints` are optional per-request overrides:
+  - `pregrasp_offset`: Pre-grasp offset in the base frame (in meters, norm ≤ `0.5 m`); omitting it keeps the `grasp_profiles.yaml` default, while passing a zero vector disables the pre-grasp stage.
+  - `return_mode`: Post-grasp retreat strategy supporting three values: `"ready"` (default) returns to the `ready` preset in `hardware.yaml`; `"before_grasp"` returns to the effective commanded arm posture before the grasp; `"custom"` returns to the 3-joint radian array supplied in `return_joints`. Do not pass `return_joints` with `"ready"` or `"before_grasp"`, and provide 3 finite joint angles when using `"custom"`. When `return_mode` is omitted, providing 3-joint `return_joints` runs as `"custom"`, otherwise the arm defaults to returning to `ready`.
+- Acceptance returns `HTTP 202` with `task_id`. Full multi-stage trajectory planning runs after submission, with progress reported via `/tasks/{id}` and WS `task` events.
 
 #### Click-to-Grasp Notes
 
@@ -1040,7 +1089,7 @@ async function startClickableVideo(track, videoEl, connectionId, onPick) {
   | 2. Initial `POST /vision/locate-pixel` | **`60 frames` / `40 MiB` / `2000 ms`** (whichever occurs first) | Frames evicted from the backend raw-depth cache return `STALE_FRAME`; pick again on live video |
   | 3. `POST /tasks/grasp` after preview | **`valid_for_ms`** (up to **`60000 ms`**, max 64 cached snapshots) | Successful previews cache a localization snapshot and evict the oldest entry once 64 entries are reached; re-pick if a snapshot is evicted after the 2 s raw depth frame has expired or if `vision_boot_id` changes on restart |
 
-- **About `grasp_result`**: When a grasp finishes with `status: "SUCCEEDED"` in `1.1.0`, `grasp_result` is `"UNCONFIRMED"`, meaning the motion sequence completed without force-sensor confirmation that an object is held securely.
+- **About `grasp_result`**: When a grasp finishes with `status: "SUCCEEDED"` in the current release, `grasp_result` is `"UNCONFIRMED"`, meaning the motion sequence completed without force-sensor confirmation that an object is held securely.
 - **Gripper and TF Preconditions**: Product click-to-locate and click-to-grasp are enabled for the standard `gripper_a` configuration; switching to `legacy_gripper` marks `locate_pixel` and `execute_grasp` unavailable. Base-frame projection looks up TF at the frame capture timestamp first and falls back to the latest TF if unavailable, so clicking while the arm is stationary is recommended.
 
 ---
@@ -1077,7 +1126,8 @@ The following ROS 2 interfaces are available immediately after boot without any 
 | Category | Full Name | Message / Service Type | Description |
 | --- | --- | --- | --- |
 | Measured joint state | `/mantis/joint_state_broadcaster/joint_states` | `sensor_msgs/msg/JointState` | **Measured joint angles and velocities** (published under `/mantis/`; root `/joint_states` is not published) |
-| Dynamic joint state | `/mantis/joint_state_broadcaster/dynamic_joint_states` | `control_msgs/msg/DynamicJointState` | Sample counter, timestamps, validity flags, device mode, fault codes, and HOLD state |
+| Dynamic joint state | `/mantis/joint_state_broadcaster/dynamic_joint_states` | `control_msgs/msg/DynamicJointState` | Sample counter, timestamps, validity flags, device mode, fault codes, HOLD state, and effective commanded target `commanded_position` |
+| Persistent hardware status & soft reboot | `/mantis/hardware_monitor/status`<br>`/mantis/hardware_monitor/reboot` | `diagnostic_msgs/msg/DiagnosticArray`<br>`std_srvs/srv/Trigger` | Publishes hardware connection, supply voltage, and firmware fault status at 5 Hz; the service triggers a controlled soft reboot while idle or fault-latched |
 | Coordinate transforms | `/tf`, `/tf_static` | `tf2_msgs/msg/TFMessage` | Arm link transforms and static camera internal transforms (`camera_link` to color/depth optical frames) |
 | Planning scene inspection | `/mantis/monitored_planning_scene`<br>`/mantis/get_planning_scene` | `moveit_msgs/msg/PlanningScene`<br>`moveit_msgs/srv/GetPlanningScene` | Inspect the current MoveIt planning scene and collision objects |
 | Read-only kinematics & planning | `/mantis/compute_fk`<br>`/mantis/compute_ik`<br>`/mantis/plan_kinematic_path` | `moveit_msgs/srv/GetPositionFK`<br>`GetPositionIK`, `GetMotionPlan` | Coexists with factory services to evaluate FK/IK and motion plans without triggering motion |
@@ -1150,7 +1200,7 @@ mantis-humble ros2 topic hz /mantis/vision/color/image
 | `/mantis/vision/depth/camera_info` | `sensor_msgs/msg/CameraInfo` | `SensorDataQoS` (Best Effort, keep_last 1) | Aligned depth intrinsics |
 | `/mantis/vision/depth/points` | `sensor_msgs/msg/PointCloud2` | `QoS(1)` (Reliable, keep_last 1) | Unorganized colored point cloud (`height=1`, fields `x, y, z, rgb`), default pixel stride `2`, filtered internally to `0.05 m < z <= 3.0 m` |
 
-> **Three Depth-Range Layers**: `/mantis/vision/depth/image` publishes raw aligned depth (mapping only invalid sensor values `0`/`65535` to `NaN`). `/mantis/vision/depth/points` retains points with `0.05 m < z <= 3.0 m`. Product click-to-locate (`/vision/locate-pixel`) additionally enforces `cache.min_depth_m` and `max_depth_m` from `/etc/tnca-mantis/vision.yaml` (defaulting to `0.25 m` and `2.5 m` in `1.1.0`) plus a 3×3 neighborhood quality check.
+> **Three Depth-Range Layers**: `/mantis/vision/depth/image` publishes raw aligned depth (mapping only invalid sensor values `0`/`65535` to `NaN`). `/mantis/vision/depth/points` retains points with `0.05 m < z <= 3.0 m`. Product click-to-locate (`/vision/locate-pixel`) additionally enforces `cache.min_depth_m` and `max_depth_m` from `/etc/tnca-mantis/vision.yaml` (defaulting to `0.0 m` and `2.5 m` in `1.2.0`, with near range bounded by the camera's physical blind zone) plus a 3×3 neighborhood quality check.
 
 #### Minimal `rclpy` Subscriber Example (Image vs. Point Cloud QoS)
 
@@ -1294,7 +1344,7 @@ From top to bottom, the three repositories form the complete low-level control s
 
 #### How the Three Repositories Work Together
 
-1. **Hardware Configuration and Runtime Verification**: The deployed `/etc/tnca-mantis/hardware.yaml` accepts only product fields: `schema_version`, `link3`, `link3_insertion_mm`, `gripper`, `camera`, and `startup_ready_pose_enabled`. The `simulation` key belongs exclusively to standalone open-source simulation configs and is rejected in the deployed product file. At runtime, `mantis-hardwared` validates protocol version (`json-v1`), joint mapping (`mantis-urdf-v1`), and gripper profile against `mantis-firmware`, while the ROS hardware plugin verifies configuration and device state, entering a not-ready or fault state on mismatch.
+1. **Hardware Configuration and Runtime Verification**: The deployed `/etc/tnca-mantis/hardware.yaml` accepts only product fields: `schema_version`, `link3`, `link3_insertion_mm`, `gripper`, `camera`, `startup_ready_pose_enabled`, and optional `ready_pose` and `stow_pose`. The `simulation` key belongs exclusively to standalone open-source simulation configs and is rejected in the deployed product file. At runtime, `mantis-hardwared` validates protocol version (`json-v1`), joint mapping (`mantis-urdf-v1`), and gripper profile against `mantis-firmware`, while the ROS hardware plugin verifies configuration and device state, entering a not-ready or fault state on mismatch.
 2. **Shared Analytic Kinematics**: MoveIt's `mantis_kinematics_plugin` in `mantis-ros2` wraps `libmantis_kinematics` from `mantis-sdk`, keeping URDF geometry, MoveIt planning, and standalone C++/Rust FK/IK identical.
 3. **Layered Exclusive Ownership**: Only one process may hold the USB serial port at a time (`mantis-hardwared` during normal operation). `mantis-hardwared` allows multiple concurrent local readers but only one write session at a time (held by the ROS control stack). Above ROS, the product control gateway arbitrates tasks. Consequently, **taking over a lower layer requires stopping more upper factory services**.
 
@@ -1326,9 +1376,15 @@ Open-source repository: [mantis-ros2](https://github.com/TNCA-Robotics/mantis-ro
 
 `mantis-ros2` contains six ROS 2 Humble packages organized in three tiers:
 
-- **Model layer**: `mantis_description` (parameterized URDF/Xacro, visual/collision meshes, standalone RViz preview).
-- **Hardware & base control layer**: `mantis_hardware_interface` (`ros2_control` plugin bridging `mantis-hardwared` and publishing measured state) and `mantis_bringup` (50 Hz controller loading and `control.launch.py`).
-- **Planning & real-time servoing layer**: `mantis_kinematics_plugin` (MoveIt plugin wrapping `libmantis_kinematics`), `mantis_moveit_config` (dynamic SRDF / OMPL configuration `moveit.launch.py`), and `mantis_servo` (MoveIt Servo 2.5 + Ruckig 50 Hz reference servoing `servo.launch.py` and keyboard teleop script).
+- **Model layer**:
+  - `mantis_description`: parameterized URDF/Xacro, visual/collision meshes, and standalone RViz preview.
+- **Hardware & base control layer**:
+  - `mantis_hardware_interface`: `ros2_control` plugin bridging `mantis-hardwared`, measured state broadcasting, and the persistent `mantis_hardware_monitor` hardware monitoring and soft-reboot node;
+  - `mantis_bringup`: 50 Hz controller loading and `control.launch.py`.
+- **Planning & real-time servoing layer**:
+  - `mantis_kinematics_plugin`: MoveIt plugin wrapping `libmantis_kinematics`;
+  - `mantis_moveit_config`: dynamic SRDF / OMPL configuration `moveit.launch.py`;
+  - `mantis_servo`: MoveIt Servo 2.5 + Ruckig 50 Hz reference servoing `servo.launch.py` and keyboard teleop script.
 
 #### Offline URDF and Xacro Reuse (`mantis_description`)
 
@@ -1397,7 +1453,7 @@ After stopping `mantis-control-gateway.service` per [Section 5.2](#52-releasing-
 | --- | --- | --- |
 | Arm trajectory execution | `arm_trajectory_controller/follow_joint_trajectory` | `control_msgs/action/FollowJointTrajectory`; must specify all 3 arm joints |
 | Gripper command & speed limit | `gripper_controller/gripper_cmd`<br>`gripper_speed_limit` | `GripperCommand` (logical joint angle in rad); `Float64` clamped to `[0, 2]` rad/s |
-| MoveIt planning & execution | `move_action`, `execute_trajectory` | `MoveGroup`, `ExecuteTrajectory`; planning groups `mantis_arm` and `mantis_gripper`; named targets `ready` (`[0, 0, 2.618]`), `closed` (`0`), and `open` (`2.0`, or `1.5` for `legacy_gripper`) |
+| MoveIt planning & execution | `move_action`, `execute_trajectory` | `MoveGroup`, `ExecuteTrajectory`; planning groups `mantis_arm` and `mantis_gripper`; named targets `ready` (`[0, 0, 2.356]`), `stow` (`[0, -1.5, 3.07]`), `closed` (`0`), and `open` (`2.0`, or `1.5` for `legacy_gripper`) |
 | Servo control & inputs | `servo_reference/enable`, `servo_reference/stop`<br>`servo_reference/delta_twist_cmds`<br>`servo_reference/delta_joint_cmds` | `SetBool` / `Trigger` (`stop` halts while keeping Servo active; `enable(false)` switches back to trajectory controller); `TwistStamped` takes linear velocity only (zero angular); `JointJog` uses **angular velocities `velocities` (rad/s)** ordered `J1, J2, J3` with **`displacements` left empty** (unlike Web `joint_delta`) |
 | Servo reference outputs | `servo_reference/reference_tcp`, `servo_reference/reference`, `servo_reference/status` | Reference commands only; read measured joint state from `joint_state_broadcaster/joint_states` |
 | Controller switching | `controller_manager/list_controllers`, `controller_manager/switch_controller` | `arm_trajectory_controller` and `arm_servo_controller` are mutually exclusive |
@@ -1457,9 +1513,9 @@ Three host-environment notes apply when `tnca-mantis` is installed:
   dev.release();
   ```
 
-- **`mantisctl` maintenance restrictions**: `stop`, `reset`, `torque`, `profile`, and `maintenance` all acquire a `MAINTENANCE` session and require releasing the existing write session first (they cannot preempt another owner). `maintenance 'JSON'` accepts only whitelisted maintenance commands and rejects direct firmware motion commands.
+- **`mantisctl` maintenance restrictions**: `stop`, `reset`, `torque`, `profile`, and `maintenance` all acquire a `MAINTENANCE` session and require releasing the existing write session first (they cannot preempt another owner). `maintenance 'JSON'` accepts only whitelisted maintenance commands and rejects direct firmware motion commands. `mantisctl reboot` invokes the controlled soft-reboot channel (firmware `T600`) directly and can be triggered while idle/stationary or fault-latched without acquiring a maintenance session.
 
-> For build options, CMake `find_package(mantis)` integration, `hardwared.yaml` safety thresholds, `fake_firmware.py` simulation, and all 31 categorized examples, see [mantis-sdk README](https://github.com/TNCA-Robotics/mantis-sdk/blob/main/README_EN.md) and [examples/README_EN.md](https://github.com/TNCA-Robotics/mantis-sdk/blob/main/examples/README_EN.md).
+> For build options, CMake `find_package(mantis)` integration, `hardwared.yaml` safety thresholds, `fake_firmware.py` simulation, and all 32 categorized examples, see [mantis-sdk README](https://github.com/TNCA-Robotics/mantis-sdk/blob/main/README_EN.md) and [examples/README_EN.md](https://github.com/TNCA-Robotics/mantis-sdk/blob/main/examples/README_EN.md).
 
 ### 5.5 ESP32 Driver Board Firmware and Serial Protocol (`mantis-firmware`)
 
@@ -1477,7 +1533,7 @@ Stop `tnca-mantis.target` per [Section 5.2](#52-releasing-and-restoring-resource
 {"T":105}
 
 // Move all 4 logical joints in radians (silent on serial success; returns JSON only on error)
-{"T":102,"base":0.0,"shoulder":0.0,"elbow":2.618,"hand":0.5,"spd":600,"acc":20}
+{"T":102,"base":0.0,"shoulder":0.0,"elbow":2.356,"hand":0.5,"spd":600,"acc":20}
 
 // Emergency stop and request hold at current position (clear stop state with {"T":999})
 {"T":0}
@@ -1492,7 +1548,7 @@ Additional supported command groups (full schemas and responses are documented i
 
 1. **Silent Success on High-Rate Motion**: `T101`, `T102`, `T106`, `T121`, `T122`, and `T123` emit **no response** on serial success and send JSON only on error. Valid `T1051` feedback frames omit `ok`/`code`. Async startup and fault events may interleave on the serial stream, so parsers should dispatch on `T` and `event`.
 2. **5 Servos to 4 Logical Joints**: The shoulder uses dual oppositely mounted servos (physical IDs `12`/`13`). `spd=0` is a raw servo speed setting—**never** send `spd=0` to stop the arm (send `T0` instead).
-3. **Power-On Self-Test and Host Handshake**: Before commanding motion, check `T606` and `T104` to confirm `startup=2`, boot mission completion, and `host_init_pending=false`. Sending `T608` clears only the RAM initialization flag and does not indicate arm arrival. Keep the driver board power toggle `ON` and apply 12V power before or together with the USB cable; if missing 12V power or a bus/servo error causes self-test failure, the firmware latches `startup=3`.
+3. **Power-On Self-Test and Host Handshake**: Before commanding motion, check `T606` and `T104` to confirm `startup=2`, boot mission completion, and `host_init_pending=false`. Sending `T608` clears only the RAM initialization flag and does not indicate arm arrival. Keep the driver board power toggle `ON` and apply 12V power before or together with the USB cable; if waiting for 12V exceeds 15 s at boot, 12V power drops during operation, or a bus/servo error causes self-test failure, the firmware latches `wait 12v`, `power lost`, or the corresponding `startup=3` fault until the hardware issue is resolved and recovered via `T600` soft reboot or power cycling.
 4. **Optional Board Wi-Fi / HTTP (Port 80)**: Disabled at factory default; when enabled, `T409` enforces strict mutual exclusion with serial control. HTTP `POST /command` requires HTTP/1.1 with an explicit `Content-Length` header (chunked transfer is unsupported), and logical errors may still return HTTP `200`, so always inspect `ok` and `code` in the JSON payload.
 
 #### Offline Firmware Updates
@@ -1516,7 +1572,7 @@ Installing or upgrading the host `tnca-mantis` package **does not modify driver 
 
 - **Never drive the robotic arm while the quadruped is moving**: Before the quadruped stands up, lies down, turns in place, walks, or adjusts posture, retract the arm to a safe position and confirm it has stopped completely. Issue no arm commands while the quadruped is moving, and resume only after the platform is stationary and stable.
 - **Keep the workspace clear and stop paths ready**: Remove obstacles and fragile items within reach before running live tests. Keep the appropriate software stop path accessible—`POST /api/v1/stop` or `POST /tasks/{id}/cancel` for automatic tasks, and `MANUAL` stop on the owning WebSocket for jogging—and maintain immediate access to the physical 12V power cutoff.
-- **Follow proper power-on sequencing**: Keep the driver board toggle switch `ON` and apply 12V servo power before or simultaneously with the USB data link. If missing 12V power or a bus/servo fault latches a power-on self-test failure, resolve the underlying hardware fault and then power-cycle the entire quadruped.
+- **Follow proper power-on sequencing**: Keep the driver board toggle switch `ON` and apply 12V servo power before or simultaneously with the USB data link. If missing 12V power, runtime power loss, or a bus/servo fault latches a fault state, resolve the underlying hardware issue, clear obstacles around the arm, and recover via `POST /api/v1/device/reboot`, `/mantis/hardware_monitor/reboot`, `mantisctl reboot`, or a full quadruped power cycle.
 
 #### Software Debugging and Control Ownership
 
@@ -1534,7 +1590,7 @@ Installing or upgrading the host `tnca-mantis` package **does not modify driver 
 | Control or video `POST` returns `403 CONNECTION_REQUIRED` | WebSocket not established or missing `X-Mantis-Connection` header | Connect `/api/v1/ws`, extract `connection.ready.connection_id`, include it in request headers, and keep the WebSocket alive |
 | Control endpoint returns `409 BUSY` | Built-in web UI or another client holds a task, jog stream, or maintenance session | Wait for the active operation to finish; stop automatic tasks via `/tasks/{id}/cancel` or `POST /api/v1/stop`, close maintenance via `maintenance/end` or `MAINTENANCE` stop, and stop normal manual jogging from its owning WebSocket |
 | `POST /tasks/trajectory` returns `501 UNSUPPORTED` | Request includes `speed_scale` | Remove `speed_scale` and adjust waypoint `time_from_start_ns` values instead |
-| `POST /tasks/pose` returns `400 INVALID_ARGUMENT` or fails planning | Non-unit `orientation` quaternion, or target orientation unreachable for a 3-DOF arm | Supply a unit quaternion and verify orientation reachability within tolerance (e.g., from `/mantis/compute_fk` or a reachable `mantis_tcp` TF), or switch to `POST /tasks/trajectory` |
+| `POST /tasks/pose` returns `400 INVALID_ARGUMENT` or fails planning | Non-unit `orientation` quaternion, missing positive `orientation_tolerance_rad` when `orientation` is set, or target orientation unreachable for a 3-DOF arm | Omit `orientation` for position-only planning; when constraining orientation, obtain a reachable unit quaternion from `/mantis/compute_fk` or `mantis_tcp` TF with a positive `orientation_tolerance_rad`, or switch to `POST /tasks/trajectory` |
 | `frame_sequence` / `seq` rejected with `INVALID_ARGUMENT` | Integer exceeds JavaScript safe-integer range or wrong type | Pass all `uint64` fields as decimal strings (e.g., `"1042"`) |
 | Creating a video session returns `NOT_READY` or hits capacity | Camera source restarted with no encoded frame yet, or all 8 single-track sessions are occupied | Retry once `sources[]` shows available; each track consumes 1 session, so `DELETE` old sessions on navigation or reconnect |
 | Click-to-locate fails or grasp confirmation expires | Invalid depth at clicked pixel (glare, too close, or occlusion), or cache window expired (1 s browser / 2 s initial locate / 60 s preview) | Pick a non-reflective point within working distance; re-run `locate-pixel` on live video after expiration or service restart |
@@ -1552,9 +1608,9 @@ Installing or upgrading the host `tnca-mantis` package **does not modify driver 
 | Symptom / Error Code | Likely Cause | Resolution |
 | --- | --- | --- |
 | C++ SDK `acquire()` fails or serial port reports busy | `mantis-control-core` still holds the write session, or `mantis-hardwared` still holds the serial port | Stop the required services per [Section 5.2](#52-releasing-and-restoring-resources-on-the-control-host) and confirm the current user UID matches the service user |
-| Driver board remains at `startup: 3` or reports servo/voltage fault | Power toggle `OFF`, missing 12V supply, or bus/servo error caused self-test latch | Verify switch `ON`, restore 12V supply, resolve any bus/servo fault, and power-cycle the quadruped completely |
+| Driver board remains at `startup: 3` or reports servo/voltage fault | Power toggle `OFF`, 12V wait timeout (`wait 12v`), runtime 12V power loss (`power lost`), or bus/servo error caused fault latch | Verify switch `ON`, restore 12V supply, and resolve any bus/servo fault; clear obstacles around the arm and soft-reboot via `POST /api/v1/device/reboot` or `mantisctl reboot`, or power-cycle the quadruped |
 | Click-to-grasp unavailable after switching to `legacy_gripper` | Product click-to-grasp profiles are enabled for standard `gripper_a` only | Equip `gripper_a` for click-to-grasp; with `legacy_gripper`, use HTTP joint/pose endpoints or ROS 2 control |
-| Intel RealSense D405 reports missing plugin | The `1.1.0` standard package bundles only the Orbbec camera plugin | Use the standard Orbbec camera out of the box; RealSense D405 support will be added in a future release |
+| Intel RealSense D405 reports missing plugin | The `1.2.0` standard package bundles only the Orbbec camera plugin | Use the standard Orbbec camera out of the box; RealSense D405 support will be added in a future release |
 
 ---
 
@@ -1582,7 +1638,7 @@ python3 -m grpc_tools.protoc \
 
 ### A.2 RPC Reference
 
-All 15 RPCs live under the `mantis.control.v1.ControlGateway/` service prefix:
+All 17 RPCs live under the `mantis.control.v1.ControlGateway/` service prefix:
 
 | Category | RPC Names | Call Type | Purpose |
 | --- | --- | --- | --- |
@@ -1590,10 +1646,11 @@ All 15 RPCs live under the `mantis.control.v1.ControlGateway/` service prefix:
 | State stream | `WatchSystemState` | Server Stream | Stream state updates from `boot_id` and `last_version` (slow clients may skip intermediate versions) |
 | Live jogging | `Jog` | Bidirectional Stream | Stream `JogCommand` updates and manual `StopRequest` on the same bidirectional stream |
 | Software stop | `Stop` | Unary | Execute `AUTO`, `MAINTENANCE`, or `GLOBAL` stop; automatic tasks and maintenance sessions stop directly via `GLOBAL`, whereas normal `READY + MANUAL` jogging stops via its owning `Jog` stream (cross-stream `GLOBAL` stops manual jogging only while recovering or when not `READY`) |
-| Task execution | `ExecutePose`, `ExecuteTrajectory`, `ExecuteGripper`, `ExecuteGrasp` | Server Stream | Submit a task and stream progress through terminal state (closing the stream does not cancel an accepted task) |
+| Task execution | `ExecutePose`, `ExecuteNamedPose`, `ExecuteTrajectory`, `ExecuteGripper`, `ExecuteGrasp` | Server Stream | Submit a task and stream progress through terminal state (closing the stream does not cancel an accepted task) |
 | Task management | `GetTask`, `WatchTask`, `CancelTask` | Unary / Server Stream / Unary | Poll, resume watching, or cancel by `task_id` |
 | Vision localization | `LocatePixel` | Unary | Same-frame 3D pixel localization returning `mantis_base_link` coordinates and reachability preview |
 | Maintenance session | `BeginMaintenance`, `EndMaintenance` | Unary | Acquire and release a product maintenance session |
+| Device reboot | `RebootDevice` | Unary | Trigger a controlled soft reboot of the arm controller while idle/stationary or fault-latched (firmware `T600`) |
 
 > Note: A gRPC transport status of `OK` does not imply application success; always check `error.code` inside the response message.
 
@@ -1607,7 +1664,7 @@ Run `sudo mantis-commission check-idle` before editing configuration files to co
 
 | Config File | Key(s) | Factory Default | Purpose & Notes | How to Apply |
 | --- | --- | --- | --- | --- |
-| `runtime.env` | `MANTIS_INSTANCE_ID`<br>`ROS_DOMAIN_ID` | `mantis`<br>`42` | Instance prefix matching `[a-z][a-z0-9_]{0,31}` and ROS 2 Domain ID (`0–232`) for multi-arm networks or isolated test stacks | First inspect current values with `sudo mantis-commission status` and `cat /etc/tnca-mantis/hardware.yaml`, then run `sudo mantis-commission configure` passing the full current `--link3`, `--gripper`, `--camera`, `--link3-insertion-mm`, and `--startup-ready-pose` along with `--instance-id`, `--domain-id`, and `--apply` (omitting insertion or startup pose resets them to `0.0` / `enabled`; do not edit `runtime.env` alone) |
+| `runtime.env` | `MANTIS_INSTANCE_ID`<br>`ROS_DOMAIN_ID` | `mantis`<br>`42` | Instance prefix matching `[a-z][a-z0-9_]{0,31}` and ROS 2 Domain ID (`0–232`) for multi-arm networks or isolated test stacks | First inspect current values with `sudo mantis-commission status` and `cat /etc/tnca-mantis/hardware.yaml`, then run `sudo mantis-commission configure` passing the required `--link3`, `--gripper`, and `--camera` along with `--instance-id`, `--domain-id`, and `--apply` (omitted insertion offset, startup ready-pose flag, and `ready_pose`/`stow_pose` preserve their existing values; do not edit `runtime.env` alone) |
 | `services.yaml` | `web_listen`<br>`web_public_origin` | `"0.0.0.0:8080"`<br>`""` | Set `"127.0.0.1:8080"` with a reverse proxy to block LAN access to the factory UI; `web_public_origin` locks WebSocket origin checks to one custom origin (no HTTP CORS) | `sudo systemctl restart mantis-web.service` |
 | `services.yaml` | `gateway_tcp_address` | `""` | Optional product gRPC TCP listen address (disabled by default; trusted LAN only) | `sudo systemctl restart mantis-control-gateway.service` |
 | `services.yaml` | `ros_localhost_only` | `false` | Restrict ROS 2 DDS traffic to local loopback | `sudo systemctl restart tnca-mantis.target` |
@@ -1621,12 +1678,12 @@ Run `sudo mantis-commission check-idle` before editing configuration files to co
   - `interfaces/`: Protobuf schemas for device IPC (`mantis-sdk/hardware.proto`) and product control gRPC (`mantis-ros2-app/mantis/control/v1/gateway.proto`).
 - **Field Inspection and Configuration CLI (`mantis-commission`)**:
   - Read-only checks: `status`, `discover`, `check-idle`, `check-hardware`.
-  - Hardware & identity configuration: `configure`. When services are already stopped, `configure` writes configuration files even without `--apply`; passing `--apply` verifies idle state and restarts services automatically. Always read existing settings first and pass `--link3`, `--gripper`, `--camera`, `--link3-insertion-mm`, and `--startup-ready-pose` together.
-- **Protocol and Interface Versions (`v1.1.0`)**:
+  - Hardware & identity configuration: `configure`. When services are already stopped, `configure` writes configuration files even without `--apply`; passing `--apply` verifies idle state and restarts services automatically. `--link3`, `--gripper`, and `--camera` are required; omitted `--link3-insertion-mm`, `--startup-ready-pose`, `ready_pose`, and `stow_pose` automatically preserve their existing settings.
+- **Protocol and Interface Versions (`v1.2.0`)**:
 
 | Interface / Component | Current Version / Identifier | Notes |
 | --- | --- | --- |
-| System Debian package | `tnca-mantis` `1.1.0-ubuntu20.04` (ARM64) | Ubuntu 20.04 / ROS 2 Humble / CycloneDDS |
-| Driver board firmware & serial protocol | `1.1.0` / `json-v1` / `mantis-urdf-v1` | `hardwared` verifies Mantis `1.x`, `115200`, and required capabilities |
+| System Debian package | `tnca-mantis` `1.2.0-ubuntu20.04` (ARM64) | Ubuntu 20.04 / ROS 2 Humble / CycloneDDS |
+| Driver board firmware & serial protocol | `1.2.0` / `json-v1` / `mantis-urdf-v1` | `hardwared` verifies Mantis `1.x`, `115200`, and required capabilities |
 | Web HTTP / WS & product gRPC | `v1` (`/api/v1`, `mantis.control.v1`) | Web JSON serializes `uint64` as decimal strings with JS safe-integer limits on numeric input; native gRPC uses `.proto` integer types directly |
 | Kinematics C ABI | `v1` (`mantis_kinematics_abi_version`) | Provides both standard and `_with_insertion` entry points |

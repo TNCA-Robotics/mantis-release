@@ -4,7 +4,7 @@
 | --- | --- |
 | 产品型号 | Lite3-XH Mantis 机械臂 |
 | 适用平台 | 云深处 Lite3（探索版 / 专业版 / 激光版）、NVIDIA Jetson Orin NX / Xavier NX（Ubuntu 20.04 ARM64） |
-| 软件版本 | `tnca-mantis` `v1.1.0`（配套驱动板固件 `v1.1.0`） |
+| 软件版本 | `tnca-mantis` `v1.2.0`，配套驱动板固件 `v1.2.0` |
 | 文档用途 | 面向集成与二次开发者，说明整机编程接口、自定义前端接入、ROS 2 观测与相机数据获取，以及底层开源控制栈接管方式 |
 
 本文档为 **Lite3-XH Mantis 机械臂的二次开发说明**，结构如下：
@@ -70,7 +70,7 @@ Lite3-XH Mantis 提供以下开发接入方式，可按实际集成需求选用�
      | `mantis_gripper_joint` | 夹爪开合 | `[0, 2.15]`（Gripper-A）<br>`[0, 1.5]`（`legacy_gripper`） | 零位闭合，增大为张开 |
 
    - 所有位置单位为**米（m）**，角度与关节位移单位为**弧度（rad）**，速度比例 `speed_scale` 范围为 `(0, 1]`。
-   - 臂部为 **3 自由度**构型。调用位姿接口（`POST /tasks/pose`）时，`orientation` 须为单位四元数，且接口会按容差同时约束末端位置与姿态；3 自由度机械臂并不是对任意空间姿态都可达，调用时建议从已知可达姿态（如 `/mantis/compute_fk` 或 `mantis_tcp` 的 TF）获取目标方向，若只需控制三个臂关节，可直接使用关节轨迹接口（`POST /tasks/trajectory`）。完整的 URDF / Xacro 模型结构与仿真导出方法详见 [第 5.3 节](#离线复用-urdf-与-xacro-模型mantis_description)。
+   - 臂部为 **3 自由度**构型。调用位姿接口（`POST /tasks/pose`）时，`orientation` 为可选字段：省略时仅约束末端空间位置，适合 3 自由度臂直接定位；提供 `orientation` 时须为单位四元数并同时设置正值 `orientation_tolerance_rad`，建议从 `/mantis/compute_fk` 或 `mantis_tcp` 的 TF 等已知可达姿态获取目标方向；若只需直接指定三个臂关节角，也可使用关节轨迹接口（`POST /tasks/trajectory`）或预设姿态接口（`POST /tasks/named-pose`）。完整的 URDF / Xacro 模型结构与仿真导出方法详见 [第 5.3 节](#离线复用-urdf-与-xacro-模型mantis_description)。
 3. **控制权互斥与状态机**：
    - 状态读取支持多客户端并发；运动控制采用**单活动互斥机制**。
    - 整机状态由 `readiness`（`STARTING` / `READY` / `NOT_READY`）和 `activity`（`IDLE` / `MANUAL` / `AUTO` / `MAINTENANCE`）共同表示。当其他客户端正在点动、执行自动任务或持有维护会话时，新运动请求会返回 `BUSY`。
@@ -237,7 +237,7 @@ if __name__ == "__main__":
     asyncio.run(main())
 ```
 
-> 如需直接规划末端 `tcp` 空间位姿（`POST /tasks/pose`），请求体中的 `orientation` 必须提供可达的单位四元数，具体格式与注意事项见 [2.3 节](#post-taskspose末端位姿任务)。
+> 如需直接规划末端 `tcp` 空间位姿（`POST /tasks/pose`），`orientation` 可省略以执行仅位置规划；若同时约束姿态，须提供可达的单位四元数，具体格式见 [2.3 节](#post-taskspose末端位姿任务)。
 
 ### 2.2 控制类 HTTP 接口总览
 
@@ -247,8 +247,9 @@ if __name__ == "__main__":
 | --- | --- | --- | --- |
 | `GET /control/status` | 无需 | `200` | 查询 Web 服务到控制后端的连接状态、`boot_id` 与错误信息 |
 | `GET /system/state` | 无需 | `200` | 获取完整状态快照（就绪度、活动态、实测关节、各功能可用状态、故障、坐标系、视觉与硬件信息） |
-| `GET /capabilities` | 无需 | `200` | 返回 `{boot_id, version, capabilities}`，含 7 项产品控制与定位能力（`jog`、`jog_gripper`、`execute_pose`、`execute_trajectory`、`execute_gripper`、`locate_pixel`、`execute_grasp`）及 2 项占位视频能力；视频可用性以 `/video/status` 为准 |
-| `POST /tasks/pose` | 必需 | `202` | 规划并执行末端 `tcp` 位姿任务 |
+| `GET /capabilities` | 无需 | `200` | 返回 `{boot_id, version, capabilities}`，含 8 项产品控制与定位能力（`jog`、`jog_gripper`、`execute_pose`、`execute_named_pose`、`execute_trajectory`、`execute_gripper`、`locate_pixel`、`execute_grasp`）及 2 项占位视频能力；视频可用性以 `/video/status` 为准 |
+| `POST /tasks/pose` | 必需 | `202` | 规划并执行末端 `tcp` 空间位置或位姿任务，`orientation` 可选 |
+| `POST /tasks/named-pose` | 必需 | `202` | 执行已配置的命名安全姿态任务，如 `ready`、`stow` |
 | `POST /tasks/trajectory` | 必需 | `202` | 执行 3 臂关节带时序轨迹任务 |
 | `POST /tasks/gripper` | 必需 | `202` | 执行绝对夹爪位置任务（rad） |
 | `POST /tasks/grasp` | 必需 | `202` | 对指定视频帧像素执行抓取任务（详见 [3.3 节](#33-画面点选三维定位与确认抓取完整流程)） |
@@ -256,6 +257,7 @@ if __name__ == "__main__":
 | `POST /tasks/{id}/cancel` | 必需 | `200` | 取消指定任务并等待停止确认，请求体需含 `{"request_id": "..."}` |
 | `POST /vision/locate-pixel` | 必需 | `200` | 同帧像素三维定位与抓取可执行性预览（详见 [3.3 节](#33-画面点选三维定位与确认抓取完整流程)） |
 | `POST /stop` | 必需 | `200` | 软件停止当前活动，HTTP 支持 `scope` 为 `"AUTO"`、`"MAINTENANCE"` 或 `"GLOBAL"` |
+| `POST /device/reboot` | 必需 | `200` | 在空闲静止或故障锁存态触发机械臂控制器受控软重启（固件 `T600`） |
 | `POST /maintenance/begin` | 必需 | `200` | 在 `IDLE` 且停稳时申请产品维护会话，返回 `session_id` |
 | `POST /maintenance/end` | 必需 | `200` | 结束产品维护会话，需传入对应的 `session_id` |
 
@@ -283,6 +285,7 @@ if __name__ == "__main__":
   "stopping": false,
   "control_transition": false,
   "grasp_strategy_id": "point_grasp_v1",
+  "preset_poses": ["ready", "stow"],
   "active_stream_id": "",
   "maintenance_session_id": "",
   "frames": {
@@ -303,7 +306,7 @@ if __name__ == "__main__":
     "joints": [
       { "name": "mantis_joint_1", "position_valid": true, "position": 0.0, "velocity_valid": true, "velocity": 0.0 },
       { "name": "mantis_joint_2", "position_valid": true, "position": 0.0, "velocity_valid": true, "velocity": 0.0 },
-      { "name": "mantis_joint_3", "position_valid": true, "position": 2.618, "velocity_valid": true, "velocity": 0.0 },
+      { "name": "mantis_joint_3", "position_valid": true, "position": 2.356, "velocity_valid": true, "velocity": 0.0 },
       { "name": "mantis_gripper_joint", "position_valid": true, "position": 0.0, "velocity_valid": true, "velocity": 0.0 }
     ]
   },
@@ -322,7 +325,14 @@ if __name__ == "__main__":
     "sample_number": "1024",
     "device_phase": 6,
     "device_mode": 1,
-    "hold_confirmed": false
+    "hold_confirmed": false,
+    "firmware_startup": 2,
+    "firmware_phase": "ready",
+    "firmware_fault": "none",
+    "firmware_fault_servo": 0,
+    "power_ok": true,
+    "voltage_v": 12.2,
+    "reboot_supported": true
   },
   "vision": {
     "available": true,
@@ -379,7 +389,7 @@ if __name__ == "__main__":
 }
 ```
 
-> 新提交任务首次返回 `status: "ACCEPTED"`、`step: "VALIDATE_TARGET"`；随后通过 `GET /api/v1/tasks/{id}` 查询或重放时，`status` 会随进度变为 `RUNNING` 及各结束状态。若响应携带了最新整机状态，顶层会附加 `"state": { ... }`。`POST /api/v1/tasks/{id}/cancel` 需发送 `{"request_id": "..."}`，成功返回更新后的任务对象。
+> 新提交任务首次返回 `status: "ACCEPTED"`、`step: "VALIDATE_TARGET"`，其中 `kind` 取值为 `"POSE"`、`"TRAJECTORY"`、`"GRASP"`、`"GRIPPER"` 或 `"NAMED_POSE"`；随后通过 `GET /api/v1/tasks/{id}` 查询或重放时，`status` 会随进度变为 `RUNNING` 及各结束状态。若响应携带了最新整机状态，顶层会附加 `"state": { ... }`。`POST /api/v1/tasks/{id}/cancel` 需发送 `{"request_id": "..."}`，成功返回更新后的任务对象。
 
 **4. 错误响应体结构（控制接口与视频接口差异）：**
 
@@ -425,8 +435,8 @@ if __name__ == "__main__":
 ```
 
 - `target` 同时兼容扁平结构（`target.position` / `target.orientation`）与嵌套结构（`target.pose.position` / `target.pose.orientation`）。
-- **`orientation` 为必填单位四元数**：须满足 $|x^2 + y^2 + z^2 + w^2 - 1| \le 10^{-3}$。
-- **3 自由度姿态可达性**：该接口会按 `position_tolerance_m` 与 `orientation_tolerance_rad` 同时约束位置与姿态。上方示例坐标与四元数对应标配 `200 mm` 第三连杆（零插入量、`gripper_a`）在关节角 `[0, 0, π/2]` 下的 `mantis_tcp` 正解；实际控制时应从 `/mantis/compute_fk` 或同一次 `mantis_base_link → mantis_tcp` TF 成对读取位置和四元数，若仅需控制三个臂关节运动，推荐直接使用 `POST /tasks/trajectory`。
+- **`orientation` 为可选字段**：省略 `orientation` 或设为 `null` 时，执行**仅位置规划**，此时 `orientation_tolerance_rad` 也可省略，默认 `0`，适合 3 自由度机械臂直接按空间坐标 `(x, y, z)` 定位；传入 `orientation` 时须满足单位四元数 $|x^2 + y^2 + z^2 + w^2 - 1| \le 10^{-3}$ 且 `orientation_tolerance_rad > 0`。
+- **3 自由度姿态可达性**：当显式传入 `orientation` 时，接口会按 `position_tolerance_m` 与 `orientation_tolerance_rad` 同时约束位置与姿态。上方示例坐标与四元数对应标配 `200 mm` 第三连杆（零插入量、`gripper_a`）在关节角 `[0, 0, π/2]` 下的 `mantis_tcp` 正解；约束姿态时应从 `/mantis/compute_fk` 或同一次 `mantis_base_link → mantis_tcp` TF 成对读取位置和四元数，无需约束姿态时直接省略 `orientation` 即可。
 
 #### `POST /tasks/trajectory`（关节轨迹任务）
 
@@ -461,6 +471,40 @@ if __name__ == "__main__":
   "timeout_ms": 10000
 }
 ```
+
+#### `POST /tasks/named-pose`（预设命名姿态任务）
+
+```json
+{
+  "request_id": "named-001",
+  "pose_name": "stow",
+  "speed_scale": 0.35,
+  "timeout_ms": 30000
+}
+```
+
+- `pose_name` 须位于 `GET /api/v1/system/state` 返回的 `preset_poses` 列表中；默认包含 `"ready"` 与 `"stow"`，具体关节角由 `/etc/tnca-mantis/hardware.yaml` 的 `ready_pose` 与 `stow_pose` 决定。
+- `speed_scale` 与 `timeout_ms` 均为可选字段：`speed_scale` 默认 `0`，此时网关按 `0.35` 执行；`timeout_ms` 默认 `30000`。
+
+#### `POST /device/reboot`（受控软重启控制器）
+
+```json
+// 请求体（reason 可选）
+{
+  "request_id": "reboot-001",
+  "reason": "recover_after_power_restore"
+}
+
+// 响应体（HTTP 200）
+{
+  "accepted": true,
+  "firmware_json": "{\"restarting\":true,\"T\":600,\"ok\":true,\"code\":\"OK\"}",
+  "state": { "readiness": "NOT_READY", "activity": "IDLE" },
+  "error": null
+}
+```
+
+- 用于在排除 12V 供电中断、上电等待超时或总线故障后远程软重启机械臂驱动板，无需整机断电。仅在整机 `IDLE` 或硬件故障态受理，正在执行任务、点动或运动中时返回 `409 BUSY`。受理后控制器自动归位并由后端重新握手恢复就绪，调用前务必确认机械臂周围无障碍。
 
 #### `POST /stop`（软件停止）
 
@@ -1003,11 +1047,11 @@ async function startClickableVideo(track, videoEl, connectionId, onPick) {
   "calibration_hash": "a1b2c3d4",
   "executable": true,
   "valid_for_ms": 59850,
-  "reason": "Passed reachability and gripper collision checks; use localization snapshot for planning within validity window"
+  "reason": "Passed reachability and joint limit preview checks; use localization snapshot for planning within validity window"
 }
 ```
 
-- 字段说明：`point.point` 为 `mantis_base_link` 基座系米制坐标；`depth_m` 为光学深度；`valid_fraction` 与 `spread_m` 为 3×3 邻域深度有效比例与离散度；`executable` 表示目标点在 `1.1.0` 中通过了逆解可达性与关节限位预览检查，不包含夹爪开合路径的碰撞检查；`valid_for_ms` 为**自该帧采集起算的剩余有效期**，等于默认上限 `60000 ms` 减去已过毫秒数，前端倒计时应直接使用接口返回的 `valid_for_ms`；`reason` 给出服务端返回的状态说明。
+- 字段说明：`point.point` 为 `mantis_base_link` 基座系米制坐标；`depth_m` 为光学深度；`valid_fraction` 与 `spread_m` 为 3×3 邻域深度有效比例与离散度；`executable` 表示目标点在 `1.2.0` 中通过了逆解可达性与关节限位预览检查，不包含夹爪开合路径的碰撞检查；`valid_for_ms` 为**自该帧采集起算的剩余有效期**，等于默认上限 `60000 ms` 减去已过毫秒数，前端倒计时应直接使用接口返回的 `valid_for_ms`；`reason` 给出服务端返回的状态说明。
 
 5. **调用 `POST /api/v1/tasks/grasp` 提交抓取任务**：
 
@@ -1021,13 +1065,18 @@ async function startClickableVideo(track, videoEl, connectionId, onPick) {
   "v": 240,
   "calibration_hash": "<同一帧calibration_hash>",
   "grasp_point_offset_tcp": { "x": 0.0, "y": 0.0, "z": 0.0 },
+  "pregrasp_offset": { "x": 0.0, "y": 0.0, "z": 0.0 },
+  "return_mode": "ready",
   "strategy_id": "point_grasp_v1",
   "timeout_ms": 60000
 }
 ```
 
 - `strategy_id` 应读取 `system_state.grasp_strategy_id`。为了直接复用上一步 `locate-pixel` 缓存的定位快照，请求中的 `vision_boot_id`、`frame_sequence`、`track`、`u`、`v`、`calibration_hash` 以及 `grasp_point_offset_tcp`（包括是否省略该字段）应与预览请求保持一致；否则执行时会重新按帧号定位。
-- 提交成功后返回 `HTTP 202` 与 `task_id`，完整多段轨迹规划在提交后执行，通过 `/tasks/{id}` 或 WS `task` 事件跟踪进度。抓取完成后默认返回起抓时的臂姿；若 `grasp_profiles.yaml` 中的 `pregrasp_offset` 偏移长度大于 `0.1 mm`，则返回预抓取位。
+- `pregrasp_offset`、`return_mode` 与 `return_joints` 均为可选覆盖参数：
+  - `pregrasp_offset`：基坐标系下的本次预抓取偏移（单位 `m`），模长不超过 `0.5 m`；省略时沿用 `grasp_profiles.yaml` 默认值，显式传零向量则关闭预抓取段；
+  - `return_mode`：抓取完成后的回归策略，支持三种取值：`"ready"` 为默认策略，回归 `hardware.yaml` 中的 `ready` 预设位；`"before_grasp"` 回归抓前有效指令臂姿；`"custom"` 回归请求中显式给出的 3 轴弧度数组 `return_joints`。选择 `"ready"` 或 `"before_grasp"` 时不可同时传 `return_joints`，选择 `"custom"` 时须提供 3 个有限关节角；省略 `return_mode` 时，若提供 3 轴 `return_joints` 则按 `"custom"` 执行，否则默认回归 `ready` 预设位。
+- 提交成功后返回 `HTTP 202` 与 `task_id`，完整多段轨迹规划在提交后执行，通过 `/tasks/{id}` 或 WS `task` 事件跟踪进度。
 
 #### 点选抓取注意事项
 
@@ -1076,7 +1125,8 @@ ros2 topic echo --once /mantis/joint_state_broadcaster/joint_states
 | 类别 | 完整名称 | 消息 / 服务类型 | 说明 |
 | --- | --- | --- | --- |
 | 实测关节状态 | `/mantis/joint_state_broadcaster/joint_states` | `sensor_msgs/msg/JointState` | **实测关节角与速度**（整机在 `/mantis/` 命名空间下发布，不发布根命名空间 `/joint_states`） |
-| 实测动态关节状态 | `/mantis/joint_state_broadcaster/dynamic_joint_states` | `control_msgs/msg/DynamicJointState` | 包含采样号、时间戳、有效位、设备模式、故障码与 HOLD 状态 |
+| 实测动态关节状态 | `/mantis/joint_state_broadcaster/dynamic_joint_states` | `control_msgs/msg/DynamicJointState` | 包含采样号、时间戳、有效位、设备模式、故障码、HOLD 状态与当前有效指令目标 `commanded_position` |
+| 常驻硬件状态与软重启 | `/mantis/hardware_monitor/status`<br>`/mantis/hardware_monitor/reboot` | `diagnostic_msgs/msg/DiagnosticArray`<br>`std_srvs/srv/Trigger` | 5 Hz 发布硬件连接、供电电压与固件故障状态；后者可在空闲或故障态触发控制器软重启 |
 | 坐标变换 | `/tf`、`/tf_static` | `tf2_msgs/msg/TFMessage` | 含机械臂各连杆 TF 与相机内部静态 TF（`camera_link` 至彩色/深度光学系） |
 | 规划场景观测 | `/mantis/monitored_planning_scene`<br>`/mantis/get_planning_scene` | `moveit_msgs/msg/PlanningScene`<br>`moveit_msgs/srv/GetPlanningScene` | 读取当前 MoveIt 规划场景与碰撞体状态 |
 | 只读运动学/规划 | `/mantis/compute_fk`<br>`/mantis/compute_ik`<br>`/mantis/plan_kinematic_path` | `moveit_msgs/srv/GetPositionFK`<br>`GetPositionIK`、`GetMotionPlan` | 与整机服务共存，可在线验算 FK/IK 与路径规划而不触发运动 |
@@ -1149,7 +1199,7 @@ mantis-humble ros2 topic hz /mantis/vision/color/image
 | `/mantis/vision/depth/camera_info` | `sensor_msgs/msg/CameraInfo` | `SensorDataQoS`（Best Effort, keep_last 1） | 对齐后的深度内参 |
 | `/mantis/vision/depth/points` | `sensor_msgs/msg/PointCloud2` | `QoS(1)`（Reliable, keep_last 1） | 彩色非组织点云（`height=1`，字段 `x, y, z, rgb`），默认像素采样步长 `2`，点云自身过滤 `z <= 0.05 m` 或 `z > 3.0 m` 的点 |
 
-> **三类深度范围区分**：`/mantis/vision/depth/image` 输出的是原始对齐深度图（仅将传感器无效像素 `0`/`65535` 转为 `NaN`）；`/mantis/vision/depth/points` 另行保留 `0.05 m < z <= 3.0 m` 的点；而产品点选定位 `/vision/locate-pixel` 还受 `/etc/tnca-mantis/vision.yaml` 中 `cache.min_depth_m` / `max_depth_m`（当前 `1.1.0` 实机默认为 `0.25 m` / `2.5 m`）及 3×3 邻域质量检查约束。
+> **三类深度范围区分**：`/mantis/vision/depth/image` 输出原始对齐深度图，仅将传感器无效像素 `0` 和 `65535` 转为 `NaN`；`/mantis/vision/depth/points` 另行保留 `0.05 m < z <= 3.0 m` 的点；产品点选定位 `/vision/locate-pixel` 还受 `/etc/tnca-mantis/vision.yaml` 中 `cache.min_depth_m` 与 `max_depth_m` 以及 3×3 邻域质量检查约束，当前 `1.2.0` 实机默认范围为 `0.0 m` 至 `2.5 m`，近距以相机物理盲区为准。
 
 #### 最小 `rclpy` 订阅示例（注意图像与点云的 QoS 差异）
 
@@ -1293,7 +1343,7 @@ mantis-humble ros2 service call /mantis/get_planning_scene moveit_msgs/srv/GetPl
 
 #### 三个仓库之间的配合关系
 
-1. **硬件配置与运行期校验**：整机部署的 `/etc/tnca-mantis/hardware.yaml` 仅接受产品字段：`schema_version`、`link3`、`link3_insertion_mm`、`gripper`、`camera`、`startup_ready_pose_enabled`。`simulation` 字段仅用于脱离整机的开源仿真配置，写入产品配置会被配置读取器拒绝。运行期由 `mantis-hardwared` 向 `mantis-firmware` 校验协议版本（`json-v1`）、关节映射（`mantis-urdf-v1`）与夹爪型号，并由 ROS 硬件插件核对构型与设备状态，不一致时进入未就绪或故障态。
+1. **硬件配置与运行期校验**：整机部署的 `/etc/tnca-mantis/hardware.yaml` 仅接受产品字段：`schema_version`、`link3`、`link3_insertion_mm`、`gripper`、`camera`、`startup_ready_pose_enabled`，以及可选的 `ready_pose`、`stow_pose`。`simulation` 字段仅用于脱离整机的开源仿真配置，写入产品配置会被配置读取器拒绝。运行期由 `mantis-hardwared` 向 `mantis-firmware` 校验协议版本（`json-v1`）、关节映射（`mantis-urdf-v1`）与夹爪型号，并由 ROS 硬件插件核对构型与设备状态，不一致时进入未就绪或故障态。
 2. **解析运动学同源**：`mantis-ros2` 的 MoveIt 运动学插件（`mantis_kinematics_plugin`）直接封装 `mantis-sdk` 的 `libmantis_kinematics`，确保 URDF 模型、MoveIt 规划与独立 C++ / Rust 正逆解结果一致。
 3. **控制权逐层独占**：USB 串口同一时刻仅允许一个进程独占（整机运行时由 `mantis-hardwared` 持有）；`mantis-hardwared` 允许多个本机客户端并发只读，但同一时刻仅允许一个写会话（整机运行时由 ROS 控制栈持有）；ROS 控制栈之上则由产品控制网关统一调度。因此**接管越底层的接口，需要停止的整机服务越多**。
 
@@ -1325,9 +1375,15 @@ sudo systemctl start tnca-mantis.target
 
 `mantis-ros2` 包含 6 个 ROS 2 Humble 功能包，按由底向上的职责分为三组：
 
-- **模型层**：`mantis_description`（参数化 URDF / Xacro、可视化与碰撞网格、独立 RViz 预览）；
-- **硬件与基础控制层**：`mantis_hardware_interface`（对接 `mantis-hardwared` 的 `ros2_control` 硬件插件与实测状态广播）、`mantis_bringup`（50 Hz 控制器加载与启动入口 `control.launch.py`）；
-- **规划与实时伺服层**：`mantis_kinematics_plugin`（封装 `libmantis_kinematics` 的 MoveIt 插件）、`mantis_moveit_config`（动态 SRDF / OMPL 规划配置 `moveit.launch.py`）、`mantis_servo`（MoveIt Servo 2.5 + Ruckig 50 Hz 参考伺服 `servo.launch.py` 与键盘遥操作脚本）。
+- **模型层**：
+  - `mantis_description`：参数化 URDF / Xacro、可视化与碰撞网格、独立 RViz 预览。
+- **硬件与基础控制层**：
+  - `mantis_hardware_interface`：对接 `mantis-hardwared` 的 `ros2_control` 硬件插件、实测状态广播，以及常驻 `mantis_hardware_monitor` 硬件监控与软重启节点；
+  - `mantis_bringup`：50 Hz 控制器加载与启动入口 `control.launch.py`。
+- **规划与实时伺服层**：
+  - `mantis_kinematics_plugin`：封装 `libmantis_kinematics` 的 MoveIt 插件；
+  - `mantis_moveit_config`：动态 SRDF / OMPL 规划配置 `moveit.launch.py`；
+  - `mantis_servo`：MoveIt Servo 2.5 + Ruckig 50 Hz 参考伺服 `servo.launch.py` 与键盘遥操作脚本。
 
 #### 离线复用 URDF 与 Xacro 模型（`mantis_description`）
 
@@ -1396,7 +1452,7 @@ sudo systemctl start tnca-mantis.target
 | --- | --- | --- |
 | 臂轨迹执行 | `arm_trajectory_controller/follow_joint_trajectory` | `control_msgs/action/FollowJointTrajectory`；须包含 3 个臂部关节 |
 | 夹爪执行与限速 | `gripper_controller/gripper_cmd`<br>`gripper_speed_limit` | `GripperCommand`（逻辑关节角 rad）；`Float64` 限幅 `[0, 2]` rad/s |
-| MoveIt 规划执行 | `move_action`、`execute_trajectory` | `MoveGroup`、`ExecuteTrajectory`；规划组 `mantis_arm` / `mantis_gripper`，命名姿态 `ready`（`[0, 0, 2.618]`）、`closed`（`0`）、`open`（`2.0`，`legacy_gripper` 为 `1.5`） |
+| MoveIt 规划执行 | `move_action`、`execute_trajectory` | `MoveGroup`、`ExecuteTrajectory`；规划组 `mantis_arm` / `mantis_gripper`，命名姿态 `ready`（`[0, 0, 2.356]`）、`stow`（`[0, -1.5, 3.07]`）、`closed`（`0`）、`open`（`2.0`，`legacy_gripper` 为 `1.5`） |
 | Servo 启停与输入 | `servo_reference/enable`、`servo_reference/stop`<br>`servo_reference/delta_twist_cmds`<br>`servo_reference/delta_joint_cmds` | `SetBool` / `Trigger`（`stop` 仅制动并保留 Servo，`enable(false)` 切回轨迹控制器）；`TwistStamped` 仅传线速度（角速度为 0）；`JointJog` 按 `J1, J2, J3` 填**角速度 `velocities`（rad/s）** 且 **`displacements` 必须为空**（与 Web `joint_delta` 不同） |
 | Servo 参考输出 | `servo_reference/reference_tcp`、`servo_reference/reference`、`servo_reference/status` | 前两者为**参考指令值**，实测关节状态仍须从 `joint_state_broadcaster/joint_states` 读取 |
 | 控制器切换 | `controller_manager/list_controllers`、`controller_manager/switch_controller` | `arm_trajectory_controller` 与 `arm_servo_controller` 互斥激活 |
@@ -1456,9 +1512,9 @@ mantis-humble ros2 service call /mantis/servo_reference/enable std_srvs/srv/SetB
   dev.release();
   ```
 
-- **`mantisctl` 维护命令限制**：`stop`、`reset`、`torque`、`profile`、`maintenance` 均会申请 `MAINTENANCE` 会话，须先释放硬件写会话（不能跨所有者抢停）；`maintenance 'JSON'` 仅支持白名单内的维护指令，不支持直接发固件运动命令。
+- **`mantisctl` 维护命令限制**：`stop`、`reset`、`torque`、`profile`、`maintenance` 均会申请 `MAINTENANCE` 会话，须先释放硬件写会话（不能跨所有者抢停）；`maintenance 'JSON'` 仅支持白名单内的维护指令，不支持直接发固件运动命令。`mantisctl reboot` 则直接调用受控软重启通道（固件 `T600`），空闲静止或故障锁存态无需维护会话即可触发。
 
-> 完整构建选项、CMake `find_package(mantis)` 集成、`hardwared.yaml` 保护阈值、`fake_firmware.py` 无硬件仿真以及 31 个分类示例，请参阅 [mantis-sdk README](https://github.com/TNCA-Robotics/mantis-sdk/blob/main/README.md) 与 [examples/README.md](https://github.com/TNCA-Robotics/mantis-sdk/blob/main/examples/README.md)。
+> 完整构建选项、CMake `find_package(mantis)` 集成、`hardwared.yaml` 保护阈值、`fake_firmware.py` 无硬件仿真以及 32 个分类示例，请参阅 [mantis-sdk README](https://github.com/TNCA-Robotics/mantis-sdk/blob/main/README.md) 与 [examples/README.md](https://github.com/TNCA-Robotics/mantis-sdk/blob/main/examples/README.md)。
 
 ### 5.5 ESP32 驱动板固件与串口协议（`mantis-firmware`）
 
@@ -1476,7 +1532,7 @@ mantis-humble ros2 service call /mantis/servo_reference/enable std_srvs/srv/SetB
 {"T":105}
 
 // 四关节弧度目标运动（单位 rad；成功时串口静默，失败才返回错误 JSON）
-{"T":102,"base":0.0,"shoulder":0.0,"elbow":2.618,"hand":0.5,"spd":600,"acc":20}
+{"T":102,"base":0.0,"shoulder":0.0,"elbow":2.356,"hand":0.5,"spd":600,"acc":20}
 
 // 紧急停止并保持当前位置（解除停止状态发送 {"T":999}）
 {"T":0}
@@ -1491,7 +1547,7 @@ mantis-humble ros2 service call /mantis/servo_reference/enable std_srvs/srv/SetB
 
 1. **高频运动成功静默**：`T101`/`T102`/`T106`/`T121`/`T122`/`T123` 在串口执行成功时**不回包**，仅失败时返回错误 JSON；`T1051` 成功帧不含 `ok`/`code` 字段；串口还会穿插异步启动与故障事件，客户端解析器须按 `T` / `event` 字段分发。
 2. **5 舵机到 4 逻辑关节映射**：肩部为物理 ID `12`/`13` 反向并联双舵机；`spd=0` 为舵机原生速度参数，**切勿**将 `spd=0` 当作停止指令（停止请发 `T0`）。
-3. **上电自检与主机握手**：接管运动前须通过 `T606` 与 `T104` 核对 `startup=2`、开机任务结束及 `host_init_pending=false`；发送 `T608` 仅清除 RAM 初始化标志，不代表机械臂已移动到位。上电时请保持驱动板拨动开关处于 `ON` 且 12V 供电早于或与 USB 控制线同时接通；若上电自检阶段缺少 12V 供电或总线/舵机异常导致自检失败，固件会锁存 `startup=3` 故障。
+3. **上电自检与主机握手**：接管运动前须通过 `T606` 与 `T104` 核对 `startup=2`、开机任务结束及 `host_init_pending=false`；发送 `T608` 仅清除 RAM 初始化标志，不代表机械臂已移动到位。上电时请保持驱动板拨动开关处于 `ON` 且 12V 供电早于或与 USB 控制线同时接通；若上电等待 12V 超过 15 s、运行期 12V 断电或总线/舵机异常导致自检失败，固件会分别锁存 `wait 12v`、`power lost` 或对应 `startup=3` 故障，排除硬件问题后可通过 `T600` 软重启或重新上电恢复。
 4. **可选板载 Wi-Fi / HTTP（端口 80）**：出厂默认全部关闭，启用后通过 `T409` 与串口控制权严格互斥；HTTP `POST /command` 仅支持 HTTP/1.1 且须带明确 `Content-Length`（不支持 chunked），逻辑报错仍可能返回 HTTP 200，须解析 JSON 中的 `ok`/`code`。
 
 #### 离线升级驱动板固件
@@ -1515,7 +1571,7 @@ mantis-humble ros2 service call /mantis/servo_reference/enable std_srvs/srv/SetB
 
 - **严禁在机器狗运动过程中驱动机械臂**：机器狗执行起立、趴下、原地转向、行走或机身姿态调整前，必须先将机械臂收回至安全位置并确认完全停稳；机器狗运动期间不得下发任何机械臂指令，待其彻底静止稳定后再恢复操作。
 - **清空工作空间并保持停机可控**：真机调试前清空机械臂工作范围内的障碍物与易损物品。始终保留可快速停止当前活动的控制入口：自动任务可通过 `POST /api/v1/stop` 或 `POST /tasks/{id}/cancel` 停止，手动点动由所属 WebSocket 发送 `MANUAL` 停止；同时确保 12V 供电可随时物理断开。
-- **遵循正确的上电顺序**：确认驱动板供电拨动开关处于 `ON`，并建议确保 12V 舵机供电早于或与 USB 控制线同时接通；若因缺少 12V 供电或总线/舵机异常导致上电自检锁存故障，需先排除实际故障再将机器狗整机关机断电后重新开机恢复。
+- **遵循正确的上电顺序**：确认驱动板供电拨动开关处于 `ON`，并建议确保 12V 舵机供电早于或与 USB 控制线同时接通；若因缺少 12V 供电、运行期断电或总线/舵机异常导致故障锁存，先排除实际问题并清空机械臂周围障碍物，再通过 `POST /api/v1/device/reboot`、`/mantis/hardware_monitor/reboot`、`mantisctl reboot` 软重启或整机断电重启恢复。
 
 #### 程序联调与控制权规范
 
@@ -1533,7 +1589,7 @@ mantis-humble ros2 service call /mantis/servo_reference/enable std_srvs/srv/SetB
 | 调控制或视频 `POST` 返回 `403 CONNECTION_REQUIRED` | 未先建立 WS 或请求头缺失 `X-Mantis-Connection` | 先连接 `/api/v1/ws` 取得 `connection.ready.connection_id`，在请求头附带该值并保持 WS 在线 |
 | 控制接口返回 `409 BUSY` | 原厂网页或其他客户端正占用点动、任务或维护会话 | 等待原活动结束；自动任务可通过 `/tasks/{id}/cancel` 或 `POST /api/v1/stop` 停止，维护会话通过 `maintenance/end` 或 `MAINTENANCE` 停止，正常手动点动须由原控制端在其所属 WS 上停止 |
 | `POST /tasks/trajectory` 返回 `501 UNSUPPORTED` | 请求体传入了 `speed_scale` | 删除 `speed_scale`，通过各路点的 `time_from_start_ns` 控制运动速度 |
-| `POST /tasks/pose` 返回 `400 INVALID_ARGUMENT` 或规划失败 | `orientation` 非单位四元数，或目标姿态超出 3 自由度臂可达范围 | 传入单位四元数并确保目标姿态在容差内可达（可通过 `/mantis/compute_fk` 或已知可达位姿的 `mantis_tcp` TF 获取），或改用 `POST /tasks/trajectory` 控制三臂关节 |
+| `POST /tasks/pose` 返回 `400 INVALID_ARGUMENT` 或规划失败 | 传入了非单位四元数 `orientation`、带姿态时未提供正值 `orientation_tolerance_rad`，或目标姿态超出 3 自由度臂可达范围 | 仅需空间点位时直接省略 `orientation`；需约束姿态时从 `/mantis/compute_fk` 或 `mantis_tcp` TF 获取可达的单位四元数并设置正值 `orientation_tolerance_rad`，或改用 `POST /tasks/trajectory` |
 | 传入 `frame_sequence` / `seq` 报 `INVALID_ARGUMENT` | 数值超出 JavaScript 安全整数范围或类型错误 | 全部 `uint64` 字段统一按十进制字符串传递（如 `"1042"`） |
 | 创建视频会话报 `NOT_READY` 或超出上限 | 相机源刚重启尚无有效编码帧，或已占满默认 8 路轨道会话 | 等待源状态就绪后重试；每路画面占 1 个会话，页面切走或重连前及时 `DELETE` 旧会话 |
 | 点选定位失败或确认抓取超时 | 点选点深度无效（反光/过近/遮挡），或超过缓存时效（点选 1 s / 首次定位 2 s / 预览抓取 60 s） | 避开反光或盲区重新点选；超窗或服务重启后基于新画面重新发起 `locate-pixel` |
@@ -1551,9 +1607,9 @@ mantis-humble ros2 service call /mantis/servo_reference/enable std_srvs/srv/SetB
 | 常见现象 / 错误码 | 常见原因 | 处理方法 |
 | --- | --- | --- |
 | C++ SDK `acquire()` 失败或串口打开报占用 | `mantis-control-core` 仍持有写会话，或 `mantis-hardwared` 仍独占串口 | 按 [5.2 节](#52-在整机主机上释放与恢复资源) 停止对应服务，并确认当前用户 UID 与服务用户一致 |
-| 驱动板停留 `startup: 3` 或报舵机离线/电压异常 | 驱动板供电开关处于 `OFF`、缺少 12V 供电，或总线/舵机异常导致上电自检失败锁存 | 确认开关拨至 `ON`、12V 供电正常并排除舵机/总线故障后，将机器狗整机关机断电再重新开机 |
+| 驱动板停留 `startup: 3` 或报舵机离线/电压异常 | 驱动板供电开关处于 `OFF`、等待 12V 超时（`wait 12v`）、运行期 12V 断电（`power lost`）或总线/舵机异常导致故障锁存 | 确认开关拨至 `ON`、12V 供电正常并排除舵机/总线故障后，清空障碍物并调用 `POST /api/v1/device/reboot`、`mantisctl reboot` 软重启，或将机器狗整机断电重启 |
 | 切换 `legacy_gripper` 后产品点选抓取不可用 | 当前产品抓取配置仅针对标配 `gripper_a` 启用 | 产品一键抓取需配备 `gripper_a`；使用 `legacy_gripper` 时可通过 HTTP 关节/位姿接口或 ROS 底层控制 |
-| 使用 Intel RealSense D405 提示插件缺失 | 当前 `1.1.0` 标准出厂包内置奥比中光（Orbbec）相机驱动，未预装 RealSense D405 插件 | 标配奥比中光相机开箱即用；RealSense D405 支持将在后续版本更新 |
+| 使用 Intel RealSense D405 提示插件缺失 | 当前 `1.2.0` 标准出厂包内置奥比中光（Orbbec）相机驱动，未预装 RealSense D405 插件 | 标配奥比中光相机开箱即用；RealSense D405 支持将在后续版本更新 |
 
 ---
 
@@ -1581,7 +1637,7 @@ python3 -m grpc_tools.protoc \
 
 ### A.2 RPC 接口清单
 
-共 15 个 RPC，完整名称均以 `mantis.control.v1.ControlGateway/` 为前缀：
+共 17 个 RPC，完整名称均以 `mantis.control.v1.ControlGateway/` 为前缀：
 
 | 类别 | RPC 名称 | 调用类型 | 用途 |
 | --- | --- | --- | --- |
@@ -1589,10 +1645,11 @@ python3 -m grpc_tools.protoc \
 | 状态流 | `WatchSystemState` | Server Stream | 基于 `boot_id` 与 `last_version` 订阅状态更新（慢客户端允许跳过中间版本） |
 | 实时点动 | `Jog` | Bidirectional Stream | 在同一双向流中持续发送 `JogCommand` 及手动 `StopRequest` |
 | 软件停止 | `Stop` | Unary | 执行 `AUTO` / `MAINTENANCE` / `GLOBAL` 停止；自动任务与维护会话可直接调用 `GLOBAL` 停止，正常 `READY + MANUAL` 点动由所属 `Jog` 流停止，跨流 `GLOBAL` 停止手动点动仅在恢复中或非 `READY` 时生效 |
-| 任务执行 | `ExecutePose`、`ExecuteTrajectory`、`ExecuteGripper`、`ExecuteGrasp` | Server Stream | 提交任务并流式观察进度与结束状态（关闭观察流不取消已提交任务） |
+| 任务执行 | `ExecutePose`、`ExecuteNamedPose`、`ExecuteTrajectory`、`ExecuteGripper`、`ExecuteGrasp` | Server Stream | 提交任务并流式观察进度与结束状态（关闭观察流不取消已提交任务） |
 | 任务管理 | `GetTask`、`WatchTask`、`CancelTask` | Unary / Server Stream / Unary | 按 `task_id` 查询、续看与取消 |
 | 视觉定位 | `LocatePixel` | Unary | 同帧像素三维定位（返回 `mantis_base_link` 基座系坐标与可执行预览） |
 | 维护会话 | `BeginMaintenance`、`EndMaintenance` | Unary | 申请与释放产品维护会话 |
+| 设备重启 | `RebootDevice` | Unary | 在空闲静止或故障锁存态触发机械臂控制器受控软重启（固件 `T600`） |
 
 > 调用提醒：gRPC 传输层返回 `OK` 不代表业务成功，客户端仍须检查响应体中的 `error.code` 字段。
 
@@ -1606,7 +1663,7 @@ python3 -m grpc_tools.protoc \
 
 | 配置文件 | 关键配置项 | 出厂默认值 | 用途与说明 | 生效方式 |
 | --- | --- | --- | --- | --- |
-| `runtime.env` | `MANTIS_INSTANCE_ID`<br>`ROS_DOMAIN_ID` | `mantis`<br>`42` | 实例前缀（匹配 `[a-z][a-z0-9_]{0,31}`）与 ROS 2 Domain ID（`0–232`）；多台机械臂同网部署或隔离测试栈时修改 | 先用 `sudo mantis-commission status` 与 `cat /etc/tnca-mantis/hardware.yaml` 读取当前配置，再执行 `sudo mantis-commission configure` 完整传回实际 `--link3`、`--gripper`、`--camera`、`--link3-insertion-mm`、`--startup-ready-pose` 并附带 `--instance-id`、`--domain-id` 与 `--apply`；省略插入量或开机姿态会重置为 `0.0` / `enabled`，勿仅手改 `runtime.env` |
+| `runtime.env` | `MANTIS_INSTANCE_ID`<br>`ROS_DOMAIN_ID` | `mantis`<br>`42` | 实例前缀（匹配 `[a-z][a-z0-9_]{0,31}`）与 ROS 2 Domain ID（`0–232`）；多台机械臂同网部署或隔离测试栈时修改 | 先用 `sudo mantis-commission status` 与 `cat /etc/tnca-mantis/hardware.yaml` 读取当前配置，再执行 `sudo mantis-commission configure` 传入必填 `--link3`、`--gripper`、`--camera` 并附带 `--instance-id`、`--domain-id` 与 `--apply`；未传的插入量、开机姿态开关及 `ready_pose`/`stow_pose` 会自动沿用现值，勿仅手改 `runtime.env` |
 | `services.yaml` | `web_listen`<br>`web_public_origin` | `"0.0.0.0:8080"`<br>`""` | 改为 `"127.0.0.1:8080"` 配合反代可屏蔽外部直访原厂页面；`web_public_origin` 用于指定单一自定义 WS 允许 Origin（不含 HTTP CORS） | `sudo systemctl restart mantis-web.service` |
 | `services.yaml` | `gateway_tcp_address` | `""` | 可选产品 gRPC TCP 监听地址（默认关闭，仅受控内网开启） | `sudo systemctl restart mantis-control-gateway.service` |
 | `services.yaml` | `ros_localhost_only` | `false` | 是否将 ROS 2 DDS 限制在本机回环 | `sudo systemctl restart tnca-mantis.target` |
@@ -1620,12 +1677,12 @@ python3 -m grpc_tools.protoc \
   - `interfaces/`：设备本机 IPC（`mantis-sdk/hardware.proto`）与产品控制 gRPC（`mantis-ros2-app/mantis/control/v1/gateway.proto`）接口定义文件。
 - **现场状态与配置 CLI（`mantis-commission`）**：
   - 只读检查：`status`、`discover`、`check-idle`、`check-hardware`；
-  - 硬件与运行标识配置：`configure`。服务已停止时不加 `--apply` 也会直接写入配置文件；加 `--apply` 会在空闲检查通过后自动重启整机服务。执行前应先读取现有配置，并将 `--link3`、`--gripper`、`--camera`、`--link3-insertion-mm` 与 `--startup-ready-pose` 一并传入。
-- **协议与接口版本约定（`v1.1.0`）**：
+  - 硬件与运行标识配置：`configure`。服务已停止时不加 `--apply` 也会直接写入配置文件；加 `--apply` 会在空闲检查通过后自动重启整机服务。必填 `--link3`、`--gripper`、`--camera`，未传的 `--link3-insertion-mm`、`--startup-ready-pose` 及 `ready_pose`、`stow_pose` 会自动沿用现有配置。
+- **协议与接口版本约定（`v1.2.0`）**：
 
 | 接口 / 组件 | 当前版本 / 标识 | 说明 |
 | --- | --- | --- |
-| 整机软件包 | `tnca-mantis` `1.1.0-ubuntu20.04`（ARM64） | Ubuntu 20.04 / ROS 2 Humble / CycloneDDS |
-| 驱动板固件与串口协议 | `1.1.0` / `json-v1` / `mantis-urdf-v1` | `hardwared` 校验 Mantis `1.x`、`115200` 及必要能力集 |
+| 整机软件包 | `tnca-mantis` `1.2.0-ubuntu20.04`（ARM64） | Ubuntu 20.04 / ROS 2 Humble / CycloneDDS |
+| 驱动板固件与串口协议 | `1.2.0` / `json-v1` / `mantis-urdf-v1` | `hardwared` 校验 Mantis `1.x`、`115200` 及必要能力集 |
 | Web HTTP / WS 与产品 gRPC | `v1`（`/api/v1`、`mantis.control.v1`） | Web JSON 中 `uint64` 输出为十进制字符串，数字输入受 JS 安全整数上限限制；原生 gRPC 按 `.proto` 整型字段交互 |
 | 运动学 C ABI | `v1`（`mantis_kinematics_abi_version`） | 含标准与 `_with_insertion` 两套接口 |

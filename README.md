@@ -17,13 +17,13 @@
 | 顺序 / 资源 | 适用对象与内容 | 入口 |
 | --- | --- | --- |
 | **1. 硬件组装说明** | 按机器狗型号完成机械安装与接线 | [Lite3 探索版](docs/zh/Mantis机械臂组装说明（Lite3探索版）.md)<br>[Lite3 专业版](docs/zh/Mantis机械臂组装说明（Lite3专业版）.md)<br>[Lite3 激光版](docs/zh/Mantis机械臂组装说明（Lite3激光版）.md) |
-| **2. 上位机安装包** | 下载 `tnca-mantis_1.1.0-ubuntu20.04_arm64.deb` 及 `.sha256` 校验文件 | [Releases 下载页](https://github.com/TNCA-Robotics/mantis-release/releases) |
+| **2. 上位机安装包** | 下载 `tnca-mantis_1.2.0-ubuntu20.04_arm64.deb` 及 `.sha256` 校验文件 | [Releases 下载页](https://github.com/TNCA-Robotics/mantis-release/releases) |
 | **3. 软件安装与使用说明** | 完整图文教程：安装包传输、Lite3 Wi-Fi 与 SSH 登录、安装验收、一键夹取、手动控制与故障排查 | [Mantis机械臂软件安装与使用说明.md](docs/zh/Mantis机械臂软件安装与使用说明.md) |
 | **4. 二次开发说明（可选）** | HTTP / WebSocket、自定义前端、ROS 2、C++ SDK 与串口协议集成开发说明 | [Mantis机械臂二次开发说明.md](docs/zh/Mantis机械臂二次开发说明.md) |
 
 > **固件升级说明**
 >
-> 安装或升级本仓库的上位机 `.deb` 安装包**不会修改机械臂驱动板上的固件**。如需升级或重新刷写驱动板固件，请前往 [mantis-firmware Releases](https://github.com/TNCA-Robotics/mantis-firmware/releases) 下载对应版本的离线固件包，按包内说明单独刷写。当前 `v1.1.0` 上位机软件搭配 **`v1.1.0`** 版本固件使用。
+> 安装或升级本仓库的上位机 `.deb` 安装包**不会修改机械臂驱动板上的固件**。如需升级或重新刷写驱动板固件，请前往 [mantis-firmware Releases](https://github.com/TNCA-Robotics/mantis-firmware/releases) 下载对应版本的离线固件包，按包内说明单独刷写。当前 `v1.2.0` 上位机软件搭配 **`v1.2.0`** 版本固件使用。
 
 ---
 
@@ -31,7 +31,7 @@
 
 - **支持系统**：Ubuntu 20.04（ARM64）
 - **已验证主机**：云深处 Lite3 机器狗主机（专业版 / 激光版）、NVIDIA Jetson Orin NX / Xavier NX
-- **当前安装包**：`tnca-mantis_1.1.0-ubuntu20.04_arm64.deb`
+- **当前安装包**：`tnca-mantis_1.2.0-ubuntu20.04_arm64.deb`
 - **出厂标配参数**（首次安装自动生效）：
   - 第三连杆：`200 mm`（可选 `140 mm`）
   - 末端夹爪：`gripper_a`
@@ -72,7 +72,7 @@ journalctl -u mantis-hardwared -u mantis-control-core -u mantis-control-gateway 
 sudo apt install ./tnca-mantis_<新版本号>_arm64.deb
 
 # 同版本覆盖重装
-sudo apt install --reinstall ./tnca-mantis_1.1.0-ubuntu20.04_arm64.deb
+sudo apt install --reinstall ./tnca-mantis_1.2.0-ubuntu20.04_arm64.deb
 ```
 
 ### 卸载
@@ -90,9 +90,9 @@ sudo apt purge tnca-mantis
 ## 常见问题
 
 - **机械臂接上主机但报故障（如 `HARDWARE_FAULT` / `firmware startup fault`），无法控制？**
-  - 先确认 **12V 电源线**已插紧、驱动板顶部供电拨动开关已向右拨至 **`ON`**，并排除总线或舵机异常，再**将机器狗整机关机断电后重新开机**恢复。
-  - 若外部算力主机为独立供电，请先拔下控制线让驱动板彻底断电，开启机器狗 12V 供电后再插回控制线。
-  - 原因：驱动板上电自检阶段缺少 12V 供电或存在总线/舵机故障时会锁存启动故障，需排除故障后重新上电恢复。
+  - 先确认 **12V 电源线**已插紧、驱动板顶部供电拨动开关已向右拨至 **`ON`**，并排除总线或舵机异常；确认机械臂周围无障碍物后，可执行 `/opt/tnca-mantis/bin/mantisctl reboot`（或调用 `POST /api/v1/device/reboot`）触发受控软重启，或**将机器狗整机关机断电后重新开机**恢复。
+  - 若外部算力主机为独立供电，也可先拔下控制线让驱动板彻底断电，开启机器狗 12V 供电后再插回控制线。
+  - 原因：驱动板上电等待 12V 超时（`wait 12v`）、运行期 12V 掉电（`power lost`）或存在总线/舵机故障时会锁存故障，需排除问题后通过受控软重启或重新上电恢复。
 - **升级或卸载时提示机械臂正在运行而被阻止？**
   - 为防止运动过程中断控，安装脚本会先检查机械臂是否空闲。请先通过当前控制页面或控制程序结束动作，确认机械臂停稳后，可运行 `sudo mantis-commission check-idle` 确认返回 `Gateway confirmed IDLE`，再重新运行 `apt`。
 - **主机额外接入多台同型 USB 串口或相机，导致自动识别冲突？**

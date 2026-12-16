@@ -4,7 +4,7 @@
 | --- | --- |
 | Product Model | Lite3-XH Mantis Robotic Arm |
 | Supported Platforms | DEEP Robotics Lite3 (Explore / Pro / LiDAR), NVIDIA Jetson Orin NX / Xavier NX (Ubuntu 20.04 ARM64) |
-| Software Version | `tnca-mantis` `v1.1.0` (paired with driver board firmware `v1.1.0`) |
+| Software Version | `tnca-mantis` `v1.2.0` (paired with driver board firmware `v1.2.0`) |
 | Scope | Host software installation, daily startup, browser-based control, and troubleshooting |
 
 This guide covers host software installation and day-to-day browser control for the **Lite3-XH Mantis robotic arm**:
@@ -48,8 +48,8 @@ Before powering on, verify the following:
 
 On a computer with internet access, download both files from [mantis-release Releases](https://github.com/TNCA-Robotics/mantis-release/releases) into the same folder (for example, Desktop or Downloads):
 
-- `tnca-mantis_1.1.0-ubuntu20.04_arm64.deb`
-- `tnca-mantis_1.1.0-ubuntu20.04_arm64.deb.sha256`
+- `tnca-mantis_1.2.0-ubuntu20.04_arm64.deb`
+- `tnca-mantis_1.2.0-ubuntu20.04_arm64.deb.sha256`
 
 > **Internet Access Notice**: The Lite3 Wi-Fi itself does not provide internet access. In the next step, if the PC is **connected only to the Lite3 Wi-Fi** (without simultaneously configuring another internet-capable network per [Appendix A](#appendix-a-lite3-network-architecture-and-multi-network-conflicts)), normal web pages, search, and downloads will be unavailable. Download both files locally while still online and keep this manual open or saved first.
 
@@ -99,7 +99,7 @@ On a computer with internet access, download both files from [mantis-release Rel
 4. **From that folder**, copy both files to the arm host via `scp` (standard Lite3 host IP: `192.168.1.103`, username: `ysc`):
 
    ```bash
-   scp tnca-mantis_1.1.0-ubuntu20.04_arm64.deb tnca-mantis_1.1.0-ubuntu20.04_arm64.deb.sha256 ysc@192.168.1.103:~/
+   scp tnca-mantis_1.2.0-ubuntu20.04_arm64.deb tnca-mantis_1.2.0-ubuntu20.04_arm64.deb.sha256 ysc@192.168.1.103:~/
    ```
 
    - On first connection, type `yes` and press Enter to accept the host key fingerprint.
@@ -128,8 +128,8 @@ In the **SSH session on the host**, go to the directory containing the `.deb` fi
 1. Verify the checksum and install the package:
 
    ```bash
-   sha256sum -c tnca-mantis_1.1.0-ubuntu20.04_arm64.deb.sha256
-   sudo apt install ./tnca-mantis_1.1.0-ubuntu20.04_arm64.deb
+   sha256sum -c tnca-mantis_1.2.0-ubuntu20.04_arm64.deb.sha256
+   sudo apt install ./tnca-mantis_1.2.0-ubuntu20.04_arm64.deb
    ```
 
    When `sudo` asks for a password, enter the host login password (`'` by default on Lite3).
@@ -154,9 +154,9 @@ sudo mantis-commission status
 sudo mantis-commission check-hardware
 ```
 
-Confirm that firmware version `1.1.0`, hardware feedback, and depth-camera status all report healthy. Initial setup is now complete—proceed directly to [Section 4: Daily Startup and Web Control](#4-daily-startup-and-web-control).
+Confirm that firmware version `1.2.0`, hardware feedback, and depth-camera status all report healthy. Initial setup is now complete—proceed directly to [Section 4: Daily Startup and Web Control](#4-daily-startup-and-web-control).
 
-> **Note**: Standard factory units require no additional configuration and are ready to use after passing the checks above. Only follow [Appendix B](#appendix-b-hardware-configuration-and-multi-device-binding) to change hardware settings when confirmed to use a `140 mm` Link 3, `legacy_gripper`, or when multiple identical serial/camera devices on the host cause auto-discovery conflicts. If unsure, skip it and do not modify settings manually—contact technical support first if in doubt. The current `1.1.0` standard package bundles only the Orbbec (`orbbec_astra_stereo_s_u3`) camera driver; Intel RealSense D405 support will be updated in a future release.
+> **Note**: Standard factory units require no additional configuration and are ready to use after passing the checks above. Only follow [Appendix B](#appendix-b-hardware-configuration-and-multi-device-binding) to change hardware settings when confirmed to use a `140 mm` Link 3, `legacy_gripper`, or when multiple identical serial/camera devices on the host cause auto-discovery conflicts. If unsure, skip it and do not modify settings manually—contact technical support first if in doubt. The current `1.2.0` standard package bundles only the Orbbec (`orbbec_astra_stereo_s_u3`) camera driver; Intel RealSense D405 support will be updated in a future release.
 
 ---
 
@@ -192,7 +192,7 @@ http://192.168.1.103:8080
 
 The left panel handles one-click grasping and switches immediately between live **Color** (`彩色`) and **Depth** (`深度`) views.
 
-> **Depth Camera Working Distance**: The current `1.1.0` default click-to-locate depth range is **`25 cm`–`250 cm`**. Given the arm's reach, **keep the lens `25 cm`–`60 cm` from the target object**. Under `25 cm`, the color feed still looks sharp, but the depth view may appear black and clicking the target shows `实际坐标: 不可用` (Unavailable) with an `INVALID_DEPTH` error.
+> **Depth Camera Working Distance**: The current `1.2.0` default enforces only the maximum ranging limit of **`250 cm`**, while near range is bounded by the depth camera's physical blind zone. Considering the arm's reach and depth imaging quality, **keep the lens `25 cm`–`60 cm` from the target object**. When the target enters the near blind zone, the color feed still looks sharp, but the depth view may appear black and clicking the target shows `实际坐标: 不可用` (Unavailable) with an `INVALID_DEPTH` error.
 
 1. **Check the Color and Depth Views**:
    - **Color** (`彩色`): Confirm target shape, color, and placement.
@@ -206,14 +206,14 @@ The left panel handles one-click grasping and switches immediately between live 
    - When the selected point passes reachability checks, remains valid, and the arm is ready to start a grasp, **Confirm Grasp** (`确认抓取`) at the bottom right becomes enabled; verify the crosshair and coordinates look reasonable before clicking.
 
    > **Handling Popup Errors or a Disabled *Confirm Grasp* Button**
-   > - **`INVALID_DEPTH` (`实际坐标: 不可用`)**: Switch to the **Depth** (`深度`) view on the left. If the target appears black and is close to the lens, use the right-side manual controls (see [Section 4.4](#44-manual-control)) to lift (`Z+`) or retract (`X−`) the arm until the distance is `25 cm`–`60 cm` and colored depth appears over the target, then click again. If it stays black at valid range, the surface is likely transparent, glossy/reflective, matte pure black, or strongly backlit—adjust the viewing angle, improve diffuse lighting, or pick a flat, diffusely lit spot.
+   > - **`INVALID_DEPTH` (`实际坐标: 不可用`)**: Switch to the **Depth** (`深度`) view on the left. If the target appears black and is too close to the lens (inside the near blind zone), use the right-side manual controls (see [Section 4.4](#44-manual-control)) to lift (`Z+`) or retract (`X−`) the arm to the recommended `25 cm`–`60 cm` distance until colored depth appears over the target, then click again. If it stays black at valid range, the surface is likely transparent, glossy/reflective, matte pure black, or strongly backlit—adjust the viewing angle, improve diffuse lighting, or pick a flat, diffusely lit spot.
    > - **`OUTSIDE_WORKSPACE`**: The target is outside the arm's reachable envelope; move it closer into the front workspace and select again.
    > - **`STALE_FRAME`**: The selected video frame has expired; click **Close** (`关闭`) and select the target again.
 
    ![Target Selection Crosshair and Coordinate Popup](../assets/software/web-ui-target-selected.png)
 
 3. **Run the Grasp**:
-   - Confirm the target and workspace clearance, then click **Confirm Grasp** (`确认抓取`). The arm runs the sequence automatically: open gripper → approach → close gripper → return to the starting pose (or the pre-grasp position when a pre-grasp offset is configured).
+   - Confirm the target and workspace clearance, then click **Confirm Grasp** (`确认抓取`). The arm runs the sequence automatically: open gripper → approach → close gripper → return to the standby ready pose (`ready`).
    - Right-panel manual buttons stay locked during grasp execution; keep clear of the arm until motion finishes.
 
 ### 4.4 Manual Control
@@ -272,9 +272,9 @@ journalctl -u mantis-hardwared -u mantis-control-core -u mantis-control-gateway 
 | SSH / `scp` cannot reach `192.168.1.103` | Confirm the PC is connected to the Lite3 Wi-Fi, disconnect Ethernet, hotspots, and VPNs temporarily, and retry. To keep another network active at the same time, see [Appendix A](#appendix-a-lite3-network-architecture-and-multi-network-conflicts). |
 | Browser cannot open `http://<host-ip>:8080` | 1. Verify both devices are on the same LAN / Lite3 Wi-Fi with no routing conflicts (Appendix A);<br>2. Run `sudo mantis-commission status` on the host and check that `mantis-web` is `active`;<br>3. Run `curl -s http://127.0.0.1:8080/api/v1/system/state` on the host to verify the local web service responds. |
 | Page opens, but video stays stuck on connecting or fails to load | 1. Click the video banner to reconnect and verify the camera USB plug (`sudo mantis-commission check-hardware`);<br>2. On hosts with multiple NICs or virtual interfaces, set `video_bind_address` in `/etc/tnca-mantis/services.yaml` to the LAN IP used to open the web page, then run `sudo systemctl restart mantis-video-gateway.service`. |
-| Arm is connected via USB but reports a fault (e.g., `HARDWARE_FAULT` / `firmware startup fault` / `startup=3`) | 1. Confirm that the **12V power cable** is firmly plugged in and the driver board power slide switch is slid right to **`ON`**;<br>2. Resolve any 12V supply, servo bus, or overcurrent fault, then **power off Lite3 completely and power it back on** to recover;<br>3. If using an independently powered external host computer, unplug the USB control cable so the driver board powers down completely, turn on Lite3 12V power first, then reconnect the USB cable.<br>Cause: Missing 12V servo power or a bus/servo fault during power-on self-test latches a startup fault until the issue is resolved and power is cycled. |
+| Arm is connected via USB but reports a fault (e.g., `HARDWARE_FAULT` / `firmware startup fault` / `startup=3` / `wait 12v` / `power lost`) | 1. Confirm that the **12V power cable** is firmly plugged in and the driver board power slide switch is slid right to **`ON`**;<br>2. Resolve any 12V supply, servo bus, or overcurrent fault and clear obstacles around the arm, then run `/opt/tnca-mantis/bin/mantisctl reboot` directly as the service user without `sudo` in the host terminal or send HTTP `POST /api/v1/device/reboot` to trigger a controlled soft reboot and automatic recovery—or power off Lite3 completely and power it back on;<br>3. If using an independently powered external host computer and a soft reboot does not recover, unplug the USB control cable so the driver board powers down completely, turn on Lite3 12V power first, then reconnect the USB cable.<br>Cause: Waiting more than 15 s for 12V power at boot, losing 12V power during operation, or encountering a bus/servo fault latches a fault until the cause is resolved and the controller is soft-rebooted or power-cycled. |
 | Control buttons are disabled or report `BUSY` | Confirm the speed slider is above `0%`, close any duplicate browser control tabs, and run `sudo mantis-commission check-hardware` to inspect live state and faults. |
-| Target click reports `INVALID_DEPTH`, `OUTSIDE_WORKSPACE`, or `STALE_FRAME` | 1. **`STALE_FRAME`**: Close the popup and click again;<br>2. **`INVALID_DEPTH`**: Keep at least `25 cm` between lens and object (`25 cm`–`60 cm` recommended)—lift (`Z+`) or retract (`X−`) if too close, and avoid edges, shadows, or transparent/glossy/pure-black surfaces;<br>3. **`OUTSIDE_WORKSPACE`**: Move the object into the reachable zone in front of the arm and select again. |
+| Target click reports `INVALID_DEPTH`, `OUTSIDE_WORKSPACE`, or `STALE_FRAME` | 1. **`STALE_FRAME`**: Close the popup and click again;<br>2. **`INVALID_DEPTH`**: Confirm the target is outside the camera's near blind zone (`25 cm`–`60 cm` recommended with valid color in the depth view)—lift (`Z+`) or retract (`X−`) if too close, and avoid edges, shadows, or transparent/glossy/pure-black surfaces;<br>3. **`OUTSIDE_WORKSPACE`**: Move the object into the reachable zone in front of the arm and select again. |
 | Grasp position is consistently offset | Check the wrist camera mount, gripper, and arm base for looseness or shift; re-verify hand-eye calibration after any camera or gripper removal. |
 | `.deb` upgrade or removal is blocked | The package script checks that the arm is idle first. End active motion through the active control page or program, confirm the arm is stationary, verify `sudo mantis-commission check-idle` returns `Gateway confirmed IDLE`, and then run `apt`. |
 
@@ -397,7 +397,7 @@ ssh ysc@192.168.1.103
 
 Applicable scenarios:
 
-1. **Specific hardware configurations**: Units equipped with a `140 mm` Link 3 or `legacy_gripper`. The current `1.1.0` standard package bundles only the Orbbec `orbbec_astra_stereo_s_u3` camera plugin; Intel RealSense D405 support will be updated in a future release.
+1. **Specific hardware configurations**: Units equipped with a `140 mm` Link 3 or `legacy_gripper`. The current `1.2.0` standard package bundles only the Orbbec `orbbec_astra_stereo_s_u3` camera plugin; Intel RealSense D405 support will be updated in a future release.
 2. **Multiple identical devices causing auto-discovery conflicts**: Hosts with additional USB serial bridges using the same chip or a second Orbbec camera attached, causing `sudo mantis-commission check-hardware` to report ambiguous devices. The Lite3 front D435 and wrist Orbbec are different camera models and require no manual binding.
 3. **Startup ready pose, Link 3 tuning, or multi-arm deployment**: Disabling automatic expansion to the `ready` pose on power-on, setting Link 3 carbon-tube insertion compensation, switching the video encoder backend, or assigning distinct instance names and `ROS_DOMAIN_ID` values when multiple arms operate on the same network.
 
@@ -413,17 +413,17 @@ Applicable scenarios:
 
 2. Verify the **complete parameter set** against the table below before running `configure`.
 
-   > **Note**: `mantis-commission configure` regenerates `/etc/tnca-mantis/hardware.yaml` from the flags passed on that run. Beyond the required `--link3`, `--gripper`, and `--camera`, omitting `--link3-insertion-mm` uses the default `0.0` and omitting `--startup-ready-pose` uses `enabled` (`--instance-id` and `--domain-id` keep existing values when omitted). Pass the current insertion offset and startup-pose values read in Step 1 on every run. Passing `--apply` checks idle state and restarts services to apply changes; if all services are already stopped, running `configure` without `--apply` still writes the configuration files.
+   > **Note**: `mantis-commission configure` updates `/etc/tnca-mantis/hardware.yaml` from the flags passed on that run. `--link3`, `--gripper`, and `--camera` are required; omitting `--link3-insertion-mm`, `--startup-ready-pose`, `--serial`, `--camera-serial`, `--encoder`, `--instance-id`, or `--domain-id` preserves the currently saved settings (defaulting `--link3-insertion-mm` to `0.0` and `--startup-ready-pose` to `enabled` only when no prior config exists). Existing `ready_pose` and `stow_pose` entries are preserved as well, and switching to `legacy_gripper` automatically clamps any preserved gripper opening above `1.5` down to `1.5`. Passing `--apply` checks idle state and restarts services to apply changes; if all services are already stopped, running `configure` without `--apply` still writes the configuration files.
 
    | Parameter | Allowed Values | Description |
    | --- | --- | --- |
    | `--link3` | `200` / `140` | Required; nominal Link 3 length in mm (standard: `200`) |
    | `--gripper` | `gripper_a` / `legacy_gripper` | Required; gripper model (standard Gripper-A: `gripper_a`) |
-   | `--camera` | `orbbec_astra_stereo_s_u3` | Required; wrist depth camera model. The current `1.1.0` package ships only the Orbbec plugin; `realsense_d405` will be supported in a future release |
-   | `--link3-insertion-mm` | Float in mm (default `0.0`) | Link 3 carbon-tube insertion compensation (effective length = `link3 - link3_insertion_mm`); pass explicitly on every run when calibrated to a non-zero value |
+   | `--camera` | `orbbec_astra_stereo_s_u3` | Required; wrist depth camera model. The current `1.2.0` package ships only the Orbbec plugin; `realsense_d405` will be supported in a future release |
+   | `--link3-insertion-mm` | Float in mm (preserves current value if omitted; default `0.0`) | Optional; Link 3 carbon-tube insertion compensation (effective length = `link3 - link3_insertion_mm`) |
    | `--serial` | Serial path (e.g., `/dev/serial/by-id/...`) | Optional; set only on multi-serial conflicts, or pass `""` to restore auto-discovery |
    | `--camera-serial` | Camera serial number | Optional; set to resolve multi-camera conflicts, or pass `""` to restore auto-discovery |
-   | `--startup-ready-pose` | `enabled` / `disabled` (default `enabled`) | Whether the arm automatically moves to the `ready` pose after power-on initialization; set to `disabled` in confined spaces or when overhead clearance is restricted, and pass explicitly on every run if set to `disabled` |
+   | `--startup-ready-pose` | `enabled` / `disabled` (preserves current value if omitted; default `enabled`) | Optional; whether the arm automatically moves to the `ready` pose after power-on initialization; set to `disabled` in confined spaces or when overhead clearance is restricted |
    | `--encoder` | `x264` / `jetson` | Optional; H.264 video encoder backend. Initial setup selects `jetson` automatically when both `/etc/nv_tegra_release` and `/dev/nvhost-msenc` exist; otherwise `x264` is used |
    | `--instance-id` | Matches `[a-z][a-z0-9_]{0,31}` (default `mantis`) | Optional; distinct instance prefix for multi-arm deployments on the same network; use this command instead of hand-editing `runtime.env` alone |
    | `--domain-id` | Integer `0`–`232` (default `42`) | Optional; custom `ROS_DOMAIN_ID` for multi-arm networks or isolated environments |
@@ -467,7 +467,7 @@ Built-in web click-to-grasp reads default `strategy` parameters from `/opt/tnca-
 | Parameter | Factory Default | Description and Tuning Notes |
 | --- | --- | --- |
 | `strategy.grasp_point_offset_tcp` | `[0.0, 0.0, 0.0]` | 3D grasp point offset relative to the default TCP origin (meters, expressed in the gripper TCP frame); fine-tune in millimeter/centimeter increments (e.g., `0.01` = `1 cm`) when using thicker finger pads, targeting specific object shapes, or compensating minor assembly tolerances |
-| `strategy.pregrasp_offset` | `[0.0, 0.0, 0.0]` | Pre-grasp approach offset (meters, expressed in the base frame); active when the offset length exceeds `0.1 mm`, moving first to `target + offset`, then to the target to grasp, and retreating back to the pre-grasp position |
+| `strategy.pregrasp_offset` | `[0.0, 0.0, 0.0]` | Pre-grasp approach offset in the base frame (meters); active when the offset length exceeds `0.1 mm`, moving first to `target + offset`, then to the target to grasp, and defaulting afterward to the `ready` preset pose |
 | `strategy.speed_scale` | `0.6` | Speed scaling factor for arm trajectories during click-to-grasp (gripper opening and closing run at `0.8 rad/s`); reduce (e.g., `0.3`–`0.4`) when testing offsets or requiring slower arm motion |
 
 After saving changes, restart the control gateway service to apply:
@@ -489,6 +489,7 @@ The configuration files below reside under `/etc/tnca-mantis/` and are preserved
 | Lower video bitrate (congested Wi-Fi) | `/etc/tnca-mantis/vision.yaml` | `encoder.bitrate` | `2000000` | H.264 target bitrate in bit/s (default ~`2 Mbps`); lower (e.g., `1000000`) on constrained Wi-Fi links | `sudo systemctl restart mantis-vision.service` |
 | Switch depth display palette | `/etc/tnca-mantis/vision.yaml` | `encoder.pseudocolor` | `true` | `true` for pseudocolor, `false` for grayscale | `sudo systemctl restart mantis-vision.service` |
 | Enable host-side temperature, current, voltage, or tracking-error limits | `/etc/tnca-mantis/hardwared.yaml` | `max_temperature_c`<br>`max_motor_current_a`<br>`min_supply_voltage_v`<br>`max_supply_voltage_v`<br>`max_tracking_error_rad` | `0` (disabled) | Optional host-layer thresholds (`0` disables each check); allowed ranges are `0–150 °C` (temperature), `0–20 A` (current), `0–60 V` (min/max supply voltage, with `min <= max` when max is non-zero), and `0–6.3 rad` (tracking error). Out-of-range values fail config load | `sudo systemctl restart tnca-mantis.target` |
+| Customize startup ready pose and safe stow pose | `/etc/tnca-mantis/hardware.yaml` | `ready_pose`<br>`stow_pose` | `[0.0, 0.0, 2.356, 0.0]`<br>`[0.0, -1.50, 3.07, 0.0]` | 4-joint radian arrays `[J1, J2, J3, gripper]` controlling the power-on ready pose, default grasp return pose, and travel stow pose | `sudo systemctl restart tnca-mantis.target` |
 
 > For developer-focused integration switches such as custom frontend reverse-proxy Origin (`web_public_origin`), ROS 2 raw camera/point-cloud publishing (`adapter.debug_images`), and product gRPC TCP listening (`gateway_tcp_address`), see Appendix B of [Mantis-Arm-Developer-Guide.md](Mantis-Arm-Developer-Guide.md).
 
